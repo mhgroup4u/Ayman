@@ -1,0 +1,3412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة إدارة المخازن والأصول المؤسسية | ERP Inventory</title>
+    
+    <!-- الخطوط العربية الاحترافية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS للتنسيق المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- مكتبة الأيقونات Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    
+    <!-- مكتبة SheetJS (XLSX) لمعالجة ملفات Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- مكتبة Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#060d1a',
+                            900: '#0a1628',
+                            800: '#112240',
+                            700: '#1d3557',
+                            600: '#2a4a7a',
+                        },
+                        gold: {
+                            600: '#b48628',
+                            500: '#d4af37',
+                            400: '#e5c158',
+                            100: '#fbf6e6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f4f6f9;
+            color: #0a1628;
+            overflow-x: hidden;
+        }
+        
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* تأثيرات البطاقات والواجهة */
+        .erp-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(10, 22, 40, 0.04);
+            transition: all 0.2s ease;
+        }
+        .erp-card:hover {
+            box-shadow: 0 4px 12px rgba(10, 22, 40, 0.08);
+        }
+        .gold-accent-border {
+            border-right: 4px solid #d4af37;
+        }
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.15) 0%, rgba(212, 175, 55, 0.02) 100%);
+            border-right: 4px solid #d4af37;
+            color: #e5c158;
+            font-weight: 700;
+        }
+        .table-header th {
+            background-color: #0a1628;
+            color: #ffffff;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .table-header th:first-child {
+            border-top-right-radius: 0.5rem;
+        }
+        .table-header th:last-child {
+            border-top-left-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden bg-slate-100">
+
+    <!-- الشريط الجانبي (Sidebar) -->
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 w-72 bg-navy-900 text-slate-200 flex flex-col transition-transform duration-300 transform translate-x-full lg:translate-x-0 lg:static lg:inset-0 shadow-2xl">
+        <!-- شعار النظام -->
+        <div class="p-5 border-b border-navy-800 flex items-center justify-between bg-navy-950">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center text-navy-950 font-extrabold text-xl shadow-lg">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-base tracking-wide">مخازن المؤسسة</h1>
+                    <p class="text-xs text-gold-400">نظام ERP لإدارة الأصول</p>
+                </div>
+            </div>
+            <button id="closeSidebarBtn" class="lg:hidden text-slate-400 hover:text-white p-1">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- تنبيه التخزين المحلي -->
+        <div class="px-4 py-2.5 bg-navy-800/80 border-b border-navy-700 text-[11px] text-slate-300 flex items-start gap-2">
+            <i data-lucide="hard-drive" class="w-4 h-4 text-gold-400 shrink-0 mt-0.5"></i>
+            <span>البيانات محفوظة محلياً على هذا المتصفح والجهاز فقط (IndexedDB).</span>
+        </div>
+
+        <!-- قائمة الأقسام الـ 16 -->
+        <nav class="flex-1 overflow-y-auto py-3 px-2 space-y-1 text-sm" id="mainNav">
+            <div class="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">نظرة عامة</div>
+            <button data-section="dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-gold-400"></i>
+                <span>1. لوحة التحكم الرئيسية</span>
+            </button>
+
+            <div class="px-3 pt-3 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">التأسيس والأصول</div>
+            <button data-section="warehouses" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="warehouse" class="w-4 h-4 text-gold-400"></i>
+                <span>2. إدارة المخازن</span>
+            </button>
+            <button data-section="items" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="package" class="w-4 h-4 text-gold-400"></i>
+                <span>3. قاعدة بيانات الأصناف</span>
+            </button>
+            <button data-section="materials" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="boxes" class="w-4 h-4 text-gold-400"></i>
+                <span>4. الخامات والمستلزمات</span>
+            </button>
+            <button data-section="equipment" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="wrench" class="w-4 h-4 text-gold-400"></i>
+                <span>5. إدارة المعدات</span>
+            </button>
+
+            <div class="px-3 pt-3 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">الحركات المخزنية</div>
+            <button data-section="inbound" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="arrow-down-to-line" class="w-4 h-4 text-emerald-400"></i>
+                <span>6. حركة الوارد</span>
+            </button>
+            <button data-section="outbound" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="arrow-up-from-line" class="w-4 h-4 text-rose-400"></i>
+                <span>7. حركة الصادر</span>
+            </button>
+            <button data-section="transfers" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="arrow-left-right" class="w-4 h-4 text-amber-400"></i>
+                <span>8. تحويل بين المخازن</span>
+            </button>
+            <button data-section="returns" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="rotate-ccw" class="w-4 h-4 text-sky-400"></i>
+                <span>9. المرتجعات والتسويات</span>
+            </button>
+            <button data-section="stocktake" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-purple-400"></i>
+                <span>10. الجرد الفعلي</span>
+            </button>
+
+            <div class="px-3 pt-3 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">الجهات والمشاريع</div>
+            <button data-section="employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="users" class="w-4 h-4 text-gold-400"></i>
+                <span>11. الموظفين والمستلمين</span>
+            </button>
+            <button data-section="projects" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="building-2" class="w-4 h-4 text-gold-400"></i>
+                <span>12. المشاريع والجهات المستفيدة</span>
+            </button>
+
+            <div class="px-3 pt-3 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">التدقيق والبيانات</div>
+            <button data-section="reports" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-gold-400"></i>
+                <span>13. التقارير والإحصائيات</span>
+            </button>
+            <button data-section="duplicates" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="copy-check" class="w-4 h-4 text-amber-400"></i>
+                <span>14. مراجعة الأصناف المتكررة</span>
+            </button>
+            <button data-section="excel" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors bg-navy-800/50 border border-gold-500/30">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                <span class="font-semibold text-white">15. استيراد وتصدير Excel</span>
+            </button>
+            <button data-section="settings" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-right hover:bg-navy-800 transition-colors">
+                <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+                <span>16. الإعدادات والنسخ الاحتياطي</span>
+            </button>
+        </nav>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <!-- الشريط العلوي (Top Header) -->
+        <header class="bg-white border-b border-slate-200 px-4 lg:px-8 py-3.5 flex items-center justify-between shadow-sm z-30">
+            <div class="flex items-center gap-3">
+                <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg text-navy-900 hover:bg-slate-100">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <div>
+                    <h2 id="pageTitle" class="text-lg lg:text-xl font-bold text-navy-900">لوحة التحكم الرئيسية</h2>
+                    <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block">نظرة تنفيذية شاملة على الأرصدة وحركة المخازن الفعلية</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- شريط الحالة المدمج (بديل الإشعارات المنبثقة) -->
+                <div id="inlineStatusBar" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-navy-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="statusText">قاعدة البيانات المحلية جاهزة</span>
+                </div>
+
+                <button onclick="navigateTo('excel')" class="flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors shadow-sm border border-gold-500/40">
+                    <i data-lucide="upload" class="w-4 h-4 text-gold-400"></i>
+                    <span>استيراد Excel</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- منطقة عرض الأقسام الديناميكية -->
+        <main id="mainContent" class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6">
+            <!-- يتم حقن محتوى القسم النشط هنا بواسطة JavaScript -->
+        </main>
+    </div>
+
+    <!-- نافذة منبثقة مخصصة للنماذج (Modal) -->
+    <div id="appModal" class="fixed inset-0 z-50 hidden bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between border-b border-gold-500/30">
+                <h3 id="modalTitle" class="font-bold text-base lg:text-lg flex items-center gap-2"></h3>
+                <button onclick="closeModal()" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modalBody" class="p-6 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. نواة قاعدة البيانات المحلية (IndexedDB Wrapper)
+         * تضمن حفظ جميع البيانات محلياً على المتصفح دون فقدان أو إرسال خارجي
+         * ============================================================================
+         */
+        const DB_NAME = 'EnterpriseArabicInventoryDB_v1';
+        const DB_VERSION = 1;
+        let dbInstance = null;
+
+        const STORES = [
+            'warehouses',      // المخازن
+            'items',           // قاعدة بيانات الأصناف
+            'transactions',    // الحركات (افتتاحي، وارد، صادر، تحويل، مرتجع، تسوية)
+            'stocktakes',      // سجلات الجرد الفعلي
+            'employees',       // الموظفين والمستلمين
+            'projects',        // المشاريع والجهات المستفيدة
+            'importLogs'       // سجل الملفات المستوردة لمنع التكرار غير المقصود
+        ];
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    STORES.forEach(storeName => {
+                        if (!db.objectStoreNames.contains(storeName)) {
+                            db.createObjectStore(storeName, { keyPath: 'id' });
+                        }
+                    });
+                };
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = (event) => {
+                    reject(event.target.error);
+                };
+            });
+        }
+
+        async function dbGetAll(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = dbInstance.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbPut(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const tx = dbInstance.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.put(item);
+                req.onsuccess = () => resolve(item);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbBulkPut(storeName, items) {
+            return new Promise((resolve, reject) => {
+                const tx = dbInstance.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                items.forEach(item => store.put(item));
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbDelete(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const tx = dbInstance.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.delete(id);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbClearStore(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = dbInstance.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.clear();
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 2. الحالة العامة للتطبيق (Application State)
+         * ============================================================================
+         */
+        const AppState = {
+            currentSection: 'dashboard',
+            warehouses: [],
+            items: [],
+            transactions: [],
+            stocktakes: [],
+            employees: [],
+            projects: [],
+            importLogs: [],
+            excelStaging: null, // لتخزين بيانات معاينة Excel قبل الاعتماد
+            charts: {}
+        };
+
+        // توليد معرف داخلي للسجلات (وليس كود صنف مرئي للمستخدم)
+        function generateInternalId(prefix = 'rec') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+        }
+
+        // تحديث شريط الحالة المدمج بهدوء بدون أي نوافذ منبثقة مزعجة
+        function setStatus(message, type = 'info') {
+            const statusText = document.getElementById('statusText');
+            const bar = document.getElementById('inlineStatusBar');
+            if (!statusText || !bar) return;
+            statusText.textContent = message;
+            const dot = bar.querySelector('span:first-child');
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                type === 'error' ? 'bg-rose-500' :
+                type === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'
+            );
+        }
+
+        async function reloadAllState() {
+            AppState.warehouses = await dbGetAll('warehouses');
+            AppState.items = await dbGetAll('items');
+            AppState.transactions = await dbGetAll('transactions');
+            AppState.stocktakes = await dbGetAll('stocktakes');
+            AppState.employees = await dbGetAll('employees');
+            AppState.projects = await dbGetAll('projects');
+            AppState.importLogs = await dbGetAll('importLogs');
+        }
+
+        /**
+         * ============================================================================
+         * 3. محرك معالجة الكميات والأرصدة الذكي
+         * - يميز بين الكمية غير المدخلة (null) والصفر الحقيقي (0)
+         * - يحلل النصوص المركبة مثل "7 كرتونة" أو "4 لفة" دون إتلاف النص الأصلي
+         * - يمنع جمع وحدات القياس المختلفة في إجمالي واحد مضلل
+         * ============================================================================
+         */
+        function parseQuantityInput(rawValue) {
+            if (rawValue === undefined || rawValue === null) {
+                return { numeric: null, unitFromText: null, rawText: '', isUnclear: false };
+            }
+            const str = String(rawValue).trim();
+            if (str === '' || str === '-' || str.toLowerCase() === 'null' || str.toLowerCase() === 'nan') {
+                return { numeric: null, unitFromText: null, rawText: str, isUnclear: false };
+            }
+
+            // تحويل الأرقام العربية الهندية إلى أرقام قياسية
+            const normalizedDigits = str.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+            // إذا كان رقماً خالصاً
+            if (/^-?\d+(\.\d+)?$/.test(normalizedDigits)) {
+                return {
+                    numeric: parseFloat(normalizedDigits),
+                    unitFromText: null,
+                    rawText: str,
+                    isUnclear: false
+                };
+            }
+
+            // إذا كان نصاً مركباً مثل "7 كرتونة" أو "4.5 لفة" أو "12 قطعة"
+            const match = normalizedDigits.match(/^(-?\d+(?:\.\d+)?)\s*([^\d\s]+.*)$/);
+            if (match) {
+                return {
+                    numeric: parseFloat(match[1]),
+                    unitFromText: match[2].trim(),
+                    rawText: str,
+                    isUnclear: false
+                };
+            }
+
+            // نص غير واضح رقمياً (مثل "قيد الحصر" أو "متوفر" أو "غير محدد")
+            // قاعدة صارمة: لا نحوله إلى صفر!
+            return {
+                numeric: null,
+                unitFromText: null,
+                rawText: str,
+                isUnclear: true
+            };
+        }
+
+        /**
+         * حساب الرصيد الفعلي لكل صنف في كل مخزن بناءً على الحركات الفعلية
+         */
+        function calculateStockLedger() {
+            // هيكل: balances[itemId][warehouseId] = { knownQty: number | null, hasAnyNumeric: boolean, unclearNotes: [], unit: string }
+            const balances = {};
+            const itemTotalsByUnit = {}; // تجميع الإجمالي حسب كل وحدة قياس مستقلة
+
+            AppState.items.forEach(item => {
+                balances[item.id] = {};
+            });
+
+            // ترتيب الحركات زمنياً
+            const sortedTx = [...AppState.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            sortedTx.forEach(tx => {
+                const item = AppState.items.find(i => i.id === tx.itemId);
+                if (!item) return;
+
+                const unit = (item.unit || tx.extractedUnit || 'بدون وحدة').trim();
+
+                const applyDelta = (whId, deltaNumeric, rawText, isUnclear) => {
+                    if (!whId) return;
+                    if (!balances[item.id][whId]) {
+                        balances[item.id][whId] = {
+                            knownQty: null,
+                            hasAnyNumeric: false,
+                            unclearNotes: [],
+                            unit: unit
+                        };
+                    }
+                    const entry = balances[item.id][whId];
+                    if (deltaNumeric !== null && !isNaN(deltaNumeric)) {
+                        entry.knownQty = (entry.knownQty === null ? 0 : entry.knownQty) + deltaNumeric;
+                        entry.hasAnyNumeric = true;
+                    } else if (isUnclear && rawText) {
+                        entry.unclearNotes.push(rawText);
+                    }
+                };
+
+                const qty = tx.quantityNumeric;
+                const isUnclear = tx.isUnclear || false;
+                const raw = tx.quantityRaw || '';
+
+                switch (tx.type) {
+                    case 'opening':     // رصيد افتتاحي
+                    case 'inbound':     // وارد
+                    case 'return':      // مرتجع للمخزن
+                        applyDelta(tx.warehouseId, qty !== null ? Math.abs(qty) : null, raw, isUnclear);
+                        break;
+                    case 'outbound':    // صادر
+                        applyDelta(tx.warehouseId, qty !== null ? -Math.abs(qty) : null, raw, isUnclear);
+                        break;
+                    case 'adjustment':  // تسوية (تقبل الموجب والسالب)
+                        applyDelta(tx.warehouseId, qty, raw, isUnclear);
+                        break;
+                    case 'transfer':    // تحويل بين مخزنين
+                        if (tx.fromWarehouseId) {
+                            applyDelta(tx.fromWarehouseId, qty !== null ? -Math.abs(qty) : null, raw, isUnclear);
+                        }
+                        if (tx.toWarehouseId) {
+                            applyDelta(tx.toWarehouseId, qty !== null ? Math.abs(qty) : null, raw, isUnclear);
+                        }
+                        break;
+                }
+            });
+
+            // حساب الإجماليات الموحدة مفصولة حسب وحدة القياس
+            AppState.items.forEach(item => {
+                const whMap = balances[item.id] || {};
+                Object.values(whMap).forEach(entry => {
+                    if (entry.hasAnyNumeric && entry.knownQty !== null) {
+                        const u = entry.unit || 'بدون وحدة';
+                        itemTotalsByUnit[u] = (itemTotalsByUnit[u] || 0) + entry.knownQty;
+                    }
+                });
+            });
+
+            return { balances, itemTotalsByUnit };
+        }
+
+        function getItemBalanceInWarehouse(balances, itemId, warehouseId) {
+            if (!balances[itemId] || !balances[itemId][warehouseId]) {
+                return { display: 'غير مدخل', numeric: null, hasValue: false };
+            }
+            const b = balances[itemId][warehouseId];
+            if (b.hasAnyNumeric && b.knownQty !== null) {
+                return {
+                    display: `${Number(b.knownQty.toFixed(3))} ${b.unit !== 'بدون وحدة' ? b.unit : ''}`.trim(),
+                    numeric: b.knownQty,
+                    hasValue: true
+                };
+            }
+            if (b.unclearNotes.length > 0) {
+                return {
+                    display: `نص غير رقمي: (${b.unclearNotes.join(' / ')})`,
+                    numeric: null,
+                    hasValue: false
+                };
+            }
+            return { display: 'غير مدخل', numeric: null, hasValue: false };
+        }
+
+        function getItemUnifiedTotal(balances, item) {
+            const whMap = balances[item.id] || {};
+            let total = 0;
+            let hasNumeric = false;
+            let notes = [];
+            const unit = item.unit || '';
+
+            Object.values(whMap).forEach(b => {
+                if (b.hasAnyNumeric && b.knownQty !== null) {
+                    total += b.knownQty;
+                    hasNumeric = true;
+                }
+                if (b.unclearNotes.length > 0) {
+                    notes.push(...b.unclearNotes);
+                }
+            });
+
+            if (hasNumeric) {
+                return {
+                    display: `${Number(total.toFixed(3))} ${unit}`.trim(),
+                    numeric: total,
+                    hasNumeric: true
+                };
+            }
+            if (notes.length > 0) {
+                return {
+                    display: `غير رقمي (${notes[0]})`,
+                    numeric: null,
+                    hasNumeric: false
+                };
+            }
+            return { display: 'غير مدخل', numeric: null, hasNumeric: false };
+        }
+
+        /**
+         * ============================================================================
+         * 4. التنقل وعرض الأقسام الـ 16
+         * ============================================================================
+         */
+        const SECTION_META = {
+            dashboard:  { title: '1. لوحة التحكم الرئيسية', subtitle: 'مؤشرات الأداء التنفيذية، الأرصدة الفعلية حسب الوحدة، وتحليل حركة المخازن' },
+            warehouses: { title: '2. إدارة المخازن', subtitle: 'تعريف المخازن المستقلة ومتابعة محتويات كل مخزن بشكل منفصل' },
+            items:      { title: '3. قاعدة بيانات الأصناف', subtitle: 'الدليل الموحد للأصناف، المواصفات، وحدات القياس، ومصدر البيانات الأصلي' },
+            materials:  { title: '4. إدارة الخامات والمستلزمات', subtitle: 'متابعة أرصدة وحركة الخامات التشغيلية ومستلزمات المشاريع' },
+            equipment:  { title: '5. إدارة المعدات', subtitle: 'سجل المعدات، الأرقام التسلسلية، الحالة الفنية، وعهدة الموظفين' },
+            inbound:    { title: '6. حركة الوارد', subtitle: 'تسجيل ومراجعة أذون الإضافة والتوريد للمخازن' },
+            outbound:   { title: '7. حركة الصادر', subtitle: 'تسجيل أذون الصرف للمشاريع والجهات المستفيدة والموظفين' },
+            transfers:  { title: '8. تحويل الأصناف بين المخازن', subtitle: 'نقل العهدة والمخزون من مخزن إلى آخر مع تحديث الأرصدة آلياً' },
+            returns:    { title: '9. المرتجعات والتسويات', subtitle: 'إدارة مرتجعات الصرف والتسويات المخزنية المعتمدة' },
+            stocktake:  { title: '10. الجرد الفعلي', subtitle: 'مطابقة الأرصدة الدفترية مع الجرد الفعلي وتسجيل الفروقات' },
+            employees:  { title: '11. إدارة الموظفين والمستلمين', subtitle: 'بيانات أمناء المخازن والمهندسين والمستلمين للعهد' },
+            projects:   { title: '12. إدارة المشاريع والجهات المستفيدة', subtitle: 'مراكز التكلفة والمواقع المستفيدة من الصرف' },
+            reports:    { title: '13. التقارير والإحصائيات', subtitle: 'تقارير تفصيلية للأرصدة، الحركة، التقييم المالي، والبيانات الناقصة' },
+            duplicates: { title: '14. مراجعة الأصناف المتكررة', subtitle: 'كشف التشابه في الأسماء أو المواصفات ودمج السجلات بأمان' },
+            excel:      { title: '15. استيراد وتصدير Excel', subtitle: 'محرك استيراد متعدد الملفات والأوراق مع تحليل الأعمدة ومنع التكرار' },
+            settings:   { title: '16. الإعدادات والنسخ الاحتياطي', subtitle: 'النسخ الاحتياطي الكامل (JSON)، استعادة البيانات، وإدارة التخزين المحلي' }
+        };
+
+        function navigateTo(sectionKey) {
+            AppState.currentSection = sectionKey;
+            
+            // تحديث القائمة الجانبية
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.section === sectionKey);
+            });
+
+            // تحديث العنوان
+            const meta = SECTION_META[sectionKey] || SECTION_META.dashboard;
+            document.getElementById('pageTitle').textContent = meta.title;
+            document.getElementById('pageSubtitle').textContent = meta.subtitle;
+
+            // إغلاق القائمة في الموبايل
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 1024) {
+                sidebar.classList.add('translate-x-full');
+            }
+
+            renderCurrentSection();
+        }
+
+        function renderCurrentSection() {
+            const container = document.getElementById('mainContent');
+            // تدمير الرسوم البيانية السابقة لتجنب تسرب الذاكرة
+            Object.values(AppState.charts).forEach(ch => { if (ch && ch.destroy) ch.destroy(); });
+            AppState.charts = {};
+
+            switch (AppState.currentSection) {
+                case 'dashboard':  renderDashboard(container); break;
+                case 'warehouses': renderWarehouses(container); break;
+                case 'items':      renderItems(container, 'all'); break;
+                case 'materials':  renderItems(container, 'material'); break;
+                case 'equipment':  renderEquipment(container); break;
+                case 'inbound':    renderTransactionsSection(container, 'inbound'); break;
+                case 'outbound':   renderTransactionsSection(container, 'outbound'); break;
+                case 'transfers':  renderTransfersSection(container); break;
+                case 'returns':    renderReturnsAndAdjustments(container); break;
+                case 'stocktake':  renderStocktakeSection(container); break;
+                case 'employees':  renderEmployeesSection(container); break;
+                case 'projects':   renderProjectsSection(container); break;
+                case 'reports':    renderReportsSection(container); break;
+                case 'duplicates': renderDuplicatesSection(container); break;
+                case 'excel':      renderExcelSection(container); break;
+                case 'settings':   renderSettingsSection(container); break;
+                default:           renderDashboard(container);
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 1: لوحة التحكم الرئيسية (Dashboard)
+         * ============================================================================
+         */
+        function renderDashboard(container) {
+            const { balances, itemTotalsByUnit } = calculateStockLedger();
+            
+            const totalItems = AppState.items.length;
+            const totalWarehouses = AppState.warehouses.length;
+            
+            // الأصناف التي تحتاج استكمال بيانات (بدون وحدة قياس أو بدون رصيد مدخل أو بدون تصنيف)
+            const incompleteItems = AppState.items.filter(item => {
+                const unified = getItemUnifiedTotal(balances, item);
+                return !item.unit || !item.category || !unified.hasNumeric;
+            });
+
+            // حساب القيمة المالية للمخزون (فقط للأصناف التي لها سعر ورصيد رقمي)
+            let totalValuation = 0;
+            let pricedItemsCount = 0;
+            AppState.items.forEach(item => {
+                if (item.unitPrice !== null && item.unitPrice !== undefined && !isNaN(item.unitPrice)) {
+                    const unified = getItemUnifiedTotal(balances, item);
+                    if (unified.hasNumeric && unified.numeric !== null) {
+                        totalValuation += unified.numeric * parseFloat(item.unitPrice);
+                        pricedItemsCount++;
+                    }
+                }
+            });
+
+            const inboundCount = AppState.transactions.filter(t => t.type === 'inbound').length;
+            const outboundCount = AppState.transactions.filter(t => t.type === 'outbound').length;
+
+            // تجميع الأرصدة حسب الوحدة للعرض الدقيق دون خلط الوحدات
+            const unitEntries = Object.entries(itemTotalsByUnit);
+            const unitsHtml = unitEntries.length > 0
+                ? unitEntries.map(([unit, qty]) => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-navy-900 text-white text-xs font-bold">
+                        <span>${Number(qty.toFixed(2)).toLocaleString('ar-EG')}</span>
+                        <span class="text-gold-400">${escapeHtml(unit)}</span>
+                    </span>
+                `).join('')
+                : '<span class="text-xs text-slate-400">لا توجد أرصدة رقمية مسجلة بعد</span>';
+
+            // أكثر الأصناف صرفاً
+            const outboundByItem = {};
+            AppState.transactions.filter(t => t.type === 'outbound' && t.quantityNumeric).forEach(t => {
+                outboundByItem[t.itemId] = (outboundByItem[t.itemId] || 0) + Math.abs(t.quantityNumeric);
+            });
+            const topOutbound = Object.entries(outboundByItem)
+                .map(([itemId, qty]) => ({ item: AppState.items.find(i => i.id === itemId), qty }))
+                .filter(x => x.item)
+                .sort((a, b) => b.qty - a.qty)
+                .slice(0, 5);
+
+            container.innerHTML = `
+                <!-- رسالة ترحيبية في حال كانت قاعدة البيانات فارغة تماماً -->
+                ${totalItems === 0 && totalWarehouses === 0 ? `
+                <div class="erp-card p-6 bg-gradient-to-l from-navy-900 to-navy-800 text-white border-gold-500/40">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="inline-flex items-center gap-2 text-gold-400 text-xs font-bold uppercase tracking-wider">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                <span>النظام جاهز للعمل الفعلي</span>
+                            </div>
+                            <h3 class="text-xl font-bold">مرحباً بك في منظومة إدارة المخازن المؤسسية</h3>
+                            <p class="text-sm text-slate-300 max-w-2xl">
+                                قاعدة البيانات نظيفة حالياً وخالية من أي بيانات تجريبية. يمكنك البدء فوراً باستيراد ملفات Excel الأربعة (مخزن اسكوير، مينا هاوس حصر، خامات، معدات) أو إنشاء المخازن والأصناف يدوياً.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 shrink-0">
+                            <button onclick="navigateTo('excel')" class="bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 shadow-lg">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                <span>استيراد ملفات Excel الآن</span>
+                            </button>
+                            <button onclick="openWarehouseModal()" class="bg-navy-700 hover:bg-navy-600 text-white font-semibold px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 border border-slate-600">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>إضافة مخزن يدوياً</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- بطاقات المؤشرات الرئيسية (KPI Cards) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="erp-card p-5 gold-accent-border">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">إجمالي الأصناف المسجلة</span>
+                            <div class="w-9 h-9 rounded-lg bg-navy-900/5 text-navy-900 flex items-center justify-center">
+                                <i data-lucide="package" class="w-5 h-5 text-navy-800"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-2xl font-extrabold text-navy-900">${totalItems.toLocaleString('ar-EG')}</div>
+                        <div class="mt-1 text-xs text-slate-500">موزعة على <strong class="text-navy-800">${totalWarehouses}</strong> مخازن مستقلة</div>
+                    </div>
+
+                    <div class="erp-card p-5 gold-accent-border">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">حركة الوارد والصادر</span>
+                            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                                <i data-lucide="activity" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-4">
+                            <div>
+                                <span class="text-xl font-extrabold text-emerald-700">${inboundCount}</span>
+                                <span class="text-xs text-slate-500 mr-1">وارد</span>
+                            </div>
+                            <span class="text-slate-300">|</span>
+                            <div>
+                                <span class="text-xl font-extrabold text-rose-700">${outboundCount}</span>
+                                <span class="text-xs text-slate-500 mr-1">صادر</span>
+                            </div>
+                        </div>
+                        <div class="mt-1 text-xs text-slate-500">إجمالي الحركات: ${AppState.transactions.length}</div>
+                    </div>
+
+                    <div class="erp-card p-5 gold-accent-border">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">أصناف تحتاج استكمال بيانات</span>
+                            <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-2xl font-extrabold text-amber-600">${incompleteItems.length.toLocaleString('ar-EG')}</div>
+                        <div class="mt-1 text-xs text-slate-500">نقص في الوحدة أو التصنيف أو الرصيد</div>
+                    </div>
+
+                    <div class="erp-card p-5 gold-accent-border">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">قيمة المخزون المسعّر</span>
+                            <div class="w-9 h-9 rounded-lg bg-gold-100 text-gold-600 flex items-center justify-center">
+                                <i data-lucide="coins" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-2xl font-extrabold text-navy-900">
+                            ${pricedItemsCount > 0 ? totalValuation.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : 'غير مسعّر'}
+                        </div>
+                        <div class="mt-1 text-xs text-slate-500">بناءً على ${pricedItemsCount} صنف له سعر مدخل</div>
+                    </div>
+                </div>
+
+                <!-- بطاقة إجمالي الأرصدة المعروفة حسب كل وحدة قياس -->
+                <div class="erp-card p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="scale" class="w-5 h-5 text-gold-600"></i>
+                            <h3 class="font-bold text-navy-900 text-sm">إجمالي الأرصدة الرقمية المعروفة (مفصولة حسب وحدة القياس لمنع الخلط)</h3>
+                        </div>
+                        <span class="text-[11px] text-slate-500">لا يتم جمع الوحدات المختلفة معاً</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${unitsHtml}
+                    </div>
+                </div>
+
+                <!-- الرسوم البيانية -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="erp-card p-5">
+                        <h3 class="font-bold text-navy-900 text-sm mb-4 flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-gold-600"></i>
+                            <span>توزيع الأصناف المسجلة حسب المخازن</span>
+                        </h3>
+                        <div class="h-64 relative">
+                            <canvas id="warehouseDistChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="erp-card p-5">
+                        <h3 class="font-bold text-navy-900 text-sm mb-4 flex items-center gap-2">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-gold-600"></i>
+                            <span>توزيع الأصناف حسب الأقسام والتصنيفات</span>
+                        </h3>
+                        <div class="h-64 relative">
+                            <canvas id="categoryDistChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- حركة شهرية وأكثر الأصناف صرفاً -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="erp-card p-5 lg:col-span-2">
+                        <h3 class="font-bold text-navy-900 text-sm mb-4 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-gold-600"></i>
+                            <span>ملخص الحركات الشهرية (وارد / صادر / تحويلات)</span>
+                        </h3>
+                        <div class="h-64 relative">
+                            <canvas id="monthlyTxChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="erp-card p-5">
+                        <h3 class="font-bold text-navy-900 text-sm mb-4 flex items-center gap-2">
+                            <i data-lucide="flame" class="w-4 h-4 text-rose-500"></i>
+                            <span>أكثر الأصناف صرفاً</span>
+                        </h3>
+                        ${topOutbound.length > 0 ? `
+                            <div class="space-y-3">
+                                ${topOutbound.map((entry, idx) => `
+                                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-navy-900 truncate">${idx + 1}. ${escapeHtml(entry.item.name)}</div>
+                                            <div class="text-[11px] text-slate-500">${escapeHtml(entry.item.category || 'عام')}</div>
+                                        </div>
+                                        <span class="px-2.5 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold shrink-0">
+                                            ${entry.qty} ${escapeHtml(entry.item.unit || '')}
+                                        </span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div class="h-48 flex flex-col items-center justify-center text-center text-slate-400 text-xs">
+                                <i data-lucide="inbox" class="w-8 h-8 mb-2 opacity-50"></i>
+                                <p>لا توجد حركات صادر مسجلة حتى الآن</p>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            initDashboardCharts(balances);
+        }
+
+        function initDashboardCharts(balances) {
+            // 1. رسم توزيع الأصناف حسب المخزن
+            const whLabels = AppState.warehouses.map(w => w.name);
+            const whCounts = AppState.warehouses.map(w => {
+                let count = 0;
+                AppState.items.forEach(item => {
+                    if (balances[item.id] && balances[item.id][w.id]) count++;
+                });
+                return count;
+            });
+
+            const ctx1 = document.getElementById('warehouseDistChart');
+            if (ctx1) {
+                AppState.charts.wh = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: whLabels.length ? whLabels : ['لا توجد مخازن'],
+                        datasets: [{
+                            data: whCounts.length ? whCounts : [0],
+                            backgroundColor: ['#0a1628', '#d4af37', '#1d3557', '#2a4a7a', '#b48628', '#475569'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } }
+                    }
+                });
+            }
+
+            // 2. توزيع الأصناف حسب الأقسام
+            const catMap = {};
+            AppState.items.forEach(item => {
+                const cat = item.category || 'غير مصنف';
+                catMap[cat] = (catMap[cat] || 0) + 1;
+            });
+            const catLabels = Object.keys(catMap).slice(0, 8);
+            const catValues = catLabels.map(k => catMap[k]);
+
+            const ctx2 = document.getElementById('categoryDistChart');
+            if (ctx2) {
+                AppState.charts.cat = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: catLabels.length ? catLabels : ['لا توجد بيانات'],
+                        datasets: [{
+                            label: 'عدد الأصناف',
+                            data: catValues.length ? catValues : [0],
+                            backgroundColor: '#0a1628',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { font: { family: 'Cairo', size: 11 } } },
+                            y: { beginAtZero: true, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            }
+
+            // 3. الحركات الشهرية
+            const monthsMap = {};
+            AppState.transactions.forEach(tx => {
+                const m = (tx.date || 'غير مؤرخ').substring(0, 7);
+                if (!monthsMap[m]) monthsMap[m] = { inbound: 0, outbound: 0, transfer: 0 };
+                if (tx.type === 'inbound' || tx.type === 'opening') monthsMap[m].inbound++;
+                if (tx.type === 'outbound') monthsMap[m].outbound++;
+                if (tx.type === 'transfer') monthsMap[m].transfer++;
+            });
+            const sortedMonths = Object.keys(monthsMap).sort();
+
+            const ctx3 = document.getElementById('monthlyTxChart');
+            if (ctx3) {
+                AppState.charts.monthly = new Chart(ctx3, {
+                    type: 'line',
+                    data: {
+                        labels: sortedMonths.length ? sortedMonths : ['لا توجد حركات'],
+                        datasets: [
+                            {
+                                label: 'وارد / افتتاحي',
+                                data: sortedMonths.map(m => monthsMap[m].inbound),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.3,
+                                fill: true
+                            },
+                            {
+                                label: 'صادر',
+                                data: sortedMonths.map(m => monthsMap[m].outbound),
+                                borderColor: '#f43f5e',
+                                backgroundColor: 'rgba(244, 63, 94, 0.1)',
+                                tension: 0.3,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top', labels: { font: { family: 'Cairo' } } } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * القسم 2: إدارة المخازن (Warehouses)
+         * ============================================================================
+         */
+        function renderWarehouses(container) {
+            const { balances } = calculateStockLedger();
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-sm text-slate-600">
+                        كل مخزن يحتفظ برصيده المستقل تماماً ولا يتم دمج المخازن إلا عند طلب العرض الموحد.
+                    </div>
+                    <button onclick="openWarehouseModal()" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 shrink-0 shadow">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-gold-400"></i>
+                        <span>إضافة مخزن جديد</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    ${AppState.warehouses.map(wh => {
+                        let itemCount = 0;
+                        AppState.items.forEach(it => {
+                            if (balances[it.id] && balances[it.id][wh.id]) itemCount++;
+                        });
+                        return `
+                        <div class="erp-card p-5 flex flex-col justify-between gold-accent-border">
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-10 h-10 rounded-lg bg-navy-900 text-gold-400 flex items-center justify-center shrink-0">
+                                            <i data-lucide="warehouse" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-navy-900 text-base">${escapeHtml(wh.name)}</h3>
+                                            <span class="text-xs text-slate-500">${escapeHtml(wh.location || 'موقع غير محدد')}</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="openWarehouseModal('${wh.id}')" class="text-slate-400 hover:text-navy-900 p-1" title="تعديل">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                                    <div class="bg-slate-50 p-2.5 rounded-lg">
+                                        <span class="text-slate-500 block">عدد الأصناف المرتبطة</span>
+                                        <span class="font-bold text-navy-900 text-sm">${itemCount} صنف</span>
+                                    </div>
+                                    <div class="bg-slate-50 p-2.5 rounded-lg">
+                                        <span class="text-slate-500 block">أمين المخزن</span>
+                                        <span class="font-bold text-navy-900 text-sm truncate block">${escapeHtml(wh.keeper || 'غير محدد')}</span>
+                                    </div>
+                                </div>
+                                ${wh.notes ? `<p class="mt-3 text-xs text-slate-500 bg-amber-50/60 p-2 rounded border border-amber-100">${escapeHtml(wh.notes)}</p>` : ''}
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <button onclick="viewWarehouseStock('${wh.id}')" class="flex-1 bg-navy-900/5 hover:bg-navy-900 hover:text-white text-navy-900 font-semibold py-2 px-3 rounded-lg text-xs transition-colors">
+                                    عرض جرد وأرصدة المخزن
+                                </button>
+                                <button onclick="exportSingleWarehouse('${wh.id}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center gap-1" title="تصدير Excel">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Excel</span>
+                                </button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                ${AppState.warehouses.length === 0 ? `
+                    <div class="erp-card p-12 text-center text-slate-400">
+                        <i data-lucide="warehouse" class="w-12 h-12 mx-auto mb-3 opacity-40"></i>
+                        <p class="font-bold text-navy-900">لا توجد مخازن مسجلة بعد</p>
+                        <p class="text-xs mt-1">أضف مخزناً جديداً أو استورد ملفات Excel ليتم إنشاء المخازن تلقائياً.</p>
+                    </div>
+                ` : ''}
+
+                <!-- حاوية عرض جرد مخزن محدد -->
+                <div id="warehouseStockDetailContainer"></div>
+            `;
+        }
+
+        function viewWarehouseStock(warehouseId) {
+            const wh = AppState.warehouses.find(w => w.id === warehouseId);
+            if (!wh) return;
+            const { balances } = calculateStockLedger();
+            const container = document.getElementById('warehouseStockDetailContainer');
+
+            const whItems = AppState.items.filter(item => balances[item.id] && balances[item.id][warehouseId]);
+
+            container.innerHTML = `
+                <div class="erp-card p-5 mt-6 border-2 border-navy-900/20">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
+                        <div>
+                            <h4 class="font-bold text-navy-900 text-base">أرصدة مخزن: ${escapeHtml(wh.name)}</h4>
+                            <p class="text-xs text-slate-500">إجمالي الأصناف في هذا المخزن: ${whItems.length}</p>
+                        </div>
+                        <button onclick="document.getElementById('warehouseStockDetailContainer').innerHTML=''" class="text-xs text-slate-500 hover:text-rose-600 font-semibold">إغلاق العرض</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">اسم الصنف</th>
+                                    <th class="p-3">القسم / التصنيف</th>
+                                    <th class="p-3">وحدة القياس</th>
+                                    <th class="p-3">الرصيد في ${escapeHtml(wh.name)}</th>
+                                    <th class="p-3">المصدر الأصلي</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${whItems.map(item => {
+                                    const bal = getItemBalanceInWarehouse(balances, item.id, warehouseId);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(item.name)}</td>
+                                        <td class="p-3 text-slate-600">${escapeHtml(item.category || '-')}</td>
+                                        <td class="p-3 text-slate-600">${escapeHtml(item.unit || 'غير محدد')}</td>
+                                        <td class="p-3 font-bold ${bal.hasValue ? 'text-emerald-700' : 'text-amber-600'}">${escapeHtml(bal.display)}</td>
+                                        <td class="p-3 text-[11px] text-slate-400">${escapeHtml(item.sourceMeta || 'إدخال يدوي')}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openWarehouseModal(whId = null) {
+            const wh = whId ? AppState.warehouses.find(w => w.id === whId) : null;
+            openModal(wh ? 'تعديل بيانات المخزن' : 'إضافة مخزن جديد', `
+                <form onsubmit="saveWarehouseForm(event, '${whId || ''}')" class="space-y-4 text-sm">
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">اسم المخزن *</label>
+                        <input type="text" name="name" required value="${escapeHtml(wh?.name || '')}" placeholder="مثال: مخزن اسكوير / مخزن مينا هاوس خامات" class="w-full border border-slate-300 rounded-lg p-2.5 focus:border-navy-900 outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الموقع / العنوان</label>
+                            <input type="text" name="location" value="${escapeHtml(wh?.location || '')}" placeholder="الموقع الجغرافي أو المشروع" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">أمين المخزن المسؤول</label>
+                            <input type="text" name="keeper" value="${escapeHtml(wh?.keeper || '')}" placeholder="اسم المسؤول" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">ملاحظات إضافية</label>
+                        <textarea name="notes" rows="2" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">${escapeHtml(wh?.notes || '')}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ المخزن</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveWarehouseForm(e, existingId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const name = fd.get('name').trim();
+            if (!name) return;
+
+            const record = {
+                id: existingId || generateInternalId('wh'),
+                name,
+                location: fd.get('location').trim(),
+                keeper: fd.get('keeper').trim(),
+                notes: fd.get('notes').trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            await dbPut('warehouses', record);
+            await reloadAllState();
+            closeModal();
+            setStatus(`تم حفظ المخزن: ${name}`);
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 3 و 4: قاعدة بيانات الأصناف وإدارة الخامات والمستلزمات
+         * ============================================================================
+         */
+        function renderItems(container, filterType = 'all') {
+            const { balances } = calculateStockLedger();
+            const categories = [...new Set(AppState.items.map(i => i.category).filter(Boolean))];
+
+            container.innerHTML = `
+                <div class="erp-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3 flex-1">
+                        <div class="relative flex-1 min-w-[220px]">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-3"></i>
+                            <input type="text" id="itemSearchInput" oninput="filterItemsTable('${filterType}')" placeholder="بحث باسم الصنف، المواصفات، أو المصدر..." class="w-full pr-9 pl-3 py-2 border border-slate-300 rounded-lg text-xs focus:border-navy-900 outline-none">
+                        </div>
+                        <select id="itemWarehouseFilter" onchange="filterItemsTable('${filterType}')" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white outline-none">
+                            <option value="all">عرض الإجمالي الموحد لكل المخازن</option>
+                            ${AppState.warehouses.map(w => `<option value="${w.id}">مخزن: ${escapeHtml(w.name)}</option>`).join('')}
+                        </select>
+                        <select id="itemCategoryFilter" onchange="filterItemsTable('${filterType}')" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white outline-none">
+                            <option value="all">جميع الأقسام والتصنيفات</option>
+                            ${categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="openItemModal(null, '${filterType === 'material' ? 'material' : 'material'}')" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4 text-gold-400"></i>
+                            <span>إضافة صنف جديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="erp-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">اسم الصنف</th>
+                                    <th class="p-3">النوع</th>
+                                    <th class="p-3">القسم / التصنيف</th>
+                                    <th class="p-3">وحدة القياس</th>
+                                    <th class="p-3" id="balanceColHeader">الرصيد الحالي</th>
+                                    <th class="p-3">السعر الإفرادي</th>
+                                    <th class="p-3">المصدر الأصلي (الملف/الورقة/الصف)</th>
+                                    <th class="p-3 text-center">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            filterItemsTable(filterType);
+        }
+
+        function filterItemsTable(filterType) {
+            const search = (document.getElementById('itemSearchInput')?.value || '').toLowerCase().trim();
+            const whId = document.getElementById('itemWarehouseFilter')?.value || 'all';
+            const cat = document.getElementById('itemCategoryFilter')?.value || 'all';
+            const tbody = document.getElementById('itemsTableBody');
+            const colHeader = document.getElementById('balanceColHeader');
+            if (!tbody) return;
+
+            const { balances } = calculateStockLedger();
+
+            if (colHeader) {
+                if (whId === 'all') {
+                    colHeader.textContent = 'الرصيد الموحد (جميع المخازن)';
+                } else {
+                    const wh = AppState.warehouses.find(w => w.id === whId);
+                    colHeader.textContent = `رصيد: ${wh ? wh.name : ''}`;
+                }
+            }
+
+            const filtered = AppState.items.filter(item => {
+                if (filterType === 'material' && item.itemType === 'equipment') return false;
+                if (cat !== 'all' && (item.category || '') !== cat) return false;
+                if (whId !== 'all') {
+                    if (!balances[item.id] || !balances[item.id][whId]) return false;
+                }
+                if (search) {
+                    const hay = `${item.name} ${item.category || ''} ${item.specs || ''} ${item.sourceMeta || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد أصناف مطابقة لمعايير البحث الحالية.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.slice(0, 300).map(item => {
+                let balDisplay = '';
+                let balClass = 'text-navy-900';
+                if (whId === 'all') {
+                    const u = getItemUnifiedTotal(balances, item);
+                    balDisplay = u.display;
+                    balClass = u.hasNumeric ? 'text-emerald-700 font-bold' : 'text-amber-600';
+                } else {
+                    const b = getItemBalanceInWarehouse(balances, item.id, whId);
+                    balDisplay = b.display;
+                    balClass = b.hasValue ? 'text-emerald-700 font-bold' : 'text-amber-600';
+                }
+
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3">
+                        <div class="font-bold text-navy-900">${escapeHtml(item.name)}</div>
+                        ${item.specs ? `<div class="text-[11px] text-slate-500">${escapeHtml(item.specs)}</div>` : ''}
+                    </td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${item.itemType === 'equipment' ? 'bg-purple-100 text-purple-800' : 'bg-sky-100 text-sky-800'}">
+                            ${item.itemType === 'equipment' ? 'معدة' : 'خامة / مستلزم'}
+                        </span>
+                    </td>
+                    <td class="p-3 text-slate-700">${escapeHtml(item.category || 'غير مصنف')}</td>
+                    <td class="p-3 text-slate-700">${escapeHtml(item.unit || 'غير محدد')}</td>
+                    <td class="p-3 ${balClass}">${escapeHtml(balDisplay)}</td>
+                    <td class="p-3 text-slate-700">${item.unitPrice !== null && item.unitPrice !== undefined ? Number(item.unitPrice).toLocaleString('ar-EG') : 'غير مدخل'}</td>
+                    <td class="p-3 text-[11px] text-slate-500 max-w-xs truncate" title="${escapeHtml(item.sourceMeta || 'إدخال يدوي')}">${escapeHtml(item.sourceMeta || 'إدخال يدوي')}</td>
+                    <td class="p-3 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openItemModal('${item.id}')" class="p-1.5 text-navy-800 hover:bg-slate-200 rounded" title="تعديل الصنف">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="viewItemCard('${item.id}')" class="p-1.5 text-gold-600 hover:bg-gold-100 rounded" title="بطاقة الصنف وحركاته">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openItemModal(itemId = null, defaultType = 'material') {
+            const item = itemId ? AppState.items.find(i => i.id === itemId) : null;
+            // لا يتم إنشاء أي كود تعريفي تلقائي للأصناف التزاماً بالتعليمات
+            openModal(item ? 'تعديل بيانات الصنف' : 'إضافة صنف جديد (بدون كود تلقائي)', `
+                <form onsubmit="saveItemForm(event, '${itemId || ''}')" class="space-y-4 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">اسم الصنف كما هو معتمد *</label>
+                            <input type="text" name="name" required value="${escapeHtml(item?.name || '')}" placeholder="أدخل اسم الصنف الدقيق" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none focus:border-navy-900">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">تصنيف الصنف الرئيسي</label>
+                            <select name="itemType" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white outline-none">
+                                <option value="material" ${(item?.itemType || defaultType) === 'material' ? 'selected' : ''}>خامة / مستلزمات</option>
+                                <option value="equipment" ${(item?.itemType || defaultType) === 'equipment' ? 'selected' : ''}>معدة / أصل</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">القسم / المجموعة</label>
+                            <input type="text" name="category" value="${escapeHtml(item?.category || '')}" placeholder="مثال: كهرباء، سباكة، عدد يدوية..." class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">وحدة القياس</label>
+                            <input type="text" name="unit" value="${escapeHtml(item?.unit || '')}" placeholder="مثال: قطعة، كرتونة، لفة، متر، كجم" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">السعر الإفرادي (اختياري)</label>
+                            <input type="number" step="any" name="unitPrice" value="${item?.unitPrice ?? ''}" placeholder="اتركه فارغاً إذا لم يتوفر" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">المواصفات الفنية / الرقم التسلسلي للمعدات</label>
+                            <input type="text" name="specs" value="${escapeHtml(item?.specs || '')}" placeholder="المقاس، الماركة، القدرة، أو الرقم التسلسلي" class="w-full border border-slate-300 rounded-lg p-2.5 outline-none">
+                        </div>
+                    </div>
+
+                    ${!item ? `
+                    <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="text-xs font-bold text-navy-900">رصيد افتتاحي اختياري عند الإنشاء</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">المخزن</label>
+                                <select name="initialWarehouseId" class="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white">
+                                    <option value="">-- بدون رصيد افتتاحي الآن --</option>
+                                    ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">الكمية الافتتاحية (رقم أو نص مثل 5 كرتونة)</label>
+                                <input type="text" name="initialQty" placeholder="اتركه فارغاً إذا كان غير معلوم" class="w-full border border-slate-300 rounded-lg p-2 text-xs">
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ الصنف</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveItemForm(e, existingId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const name = fd.get('name').trim();
+            if (!name) return;
+
+            const priceRaw = fd.get('unitPrice');
+            const unitPrice = priceRaw !== null && priceRaw.trim() !== '' ? parseFloat(priceRaw) : null;
+            const existing = existingId ? AppState.items.find(i => i.id === existingId) : null;
+
+            const itemRecord = {
+                id: existingId || generateInternalId('itm'),
+                name,
+                itemType: fd.get('itemType') || 'material',
+                category: fd.get('category').trim(),
+                unit: fd.get('unit').trim(),
+                unitPrice: isNaN(unitPrice) ? null : unitPrice,
+                specs: fd.get('specs').trim(),
+                equipmentStatus: existing?.equipmentStatus || 'متاح بالمخزن',
+                custodianId: existing?.custodianId || '',
+                sourceMeta: existing?.sourceMeta || 'إدخال يدوي مباشر',
+                updatedAt: new Date().toISOString()
+            };
+
+            await dbPut('items', itemRecord);
+
+            // إضافة رصيد افتتاحي إذا تم إدخاله
+            if (!existingId) {
+                const initWh = fd.get('initialWarehouseId');
+                const initQtyRaw = fd.get('initialQty');
+                if (initWh && initQtyRaw && initQtyRaw.trim() !== '') {
+                    const parsed = parseQuantityInput(initQtyRaw);
+                    if (!itemRecord.unit && parsed.unitFromText) {
+                        itemRecord.unit = parsed.unitFromText;
+                        await dbPut('items', itemRecord);
+                    }
+                    await dbPut('transactions', {
+                        id: generateInternalId('tx'),
+                        type: 'opening',
+                        itemId: itemRecord.id,
+                        warehouseId: initWh,
+                        quantityNumeric: parsed.numeric,
+                        quantityRaw: parsed.rawText,
+                        isUnclear: parsed.isUnclear,
+                        extractedUnit: parsed.unitFromText,
+                        date: new Date().toISOString().split('T')[0],
+                        notes: 'رصيد افتتاحي عند إنشاء الصنف'
+                    });
+                }
+            }
+
+            await reloadAllState();
+            closeModal();
+            setStatus(`تم حفظ الصنف: ${name}`);
+            renderCurrentSection();
+        }
+
+        function viewItemCard(itemId) {
+            const item = AppState.items.find(i => i.id === itemId);
+            if (!item) return;
+            const { balances } = calculateStockLedger();
+            const itemTxs = AppState.transactions.filter(t => t.itemId === itemId);
+
+            openModal(`بطاقة الصنف التفصيلية: ${escapeHtml(item.name)}`, `
+                <div class="space-y-4 text-xs">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-lg border">
+                        <div><span class="text-slate-500 block">القسم:</span><strong>${escapeHtml(item.category || 'غير محدد')}</strong></div>
+                        <div><span class="text-slate-500 block">وحدة القياس:</span><strong>${escapeHtml(item.unit || 'غير محدد')}</strong></div>
+                        <div><span class="text-slate-500 block">المصدر:</span><strong>${escapeHtml(item.sourceMeta || 'يدوي')}</strong></div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-bold text-navy-900 mb-2">توزيع الأرصدة على المخازن:</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${AppState.warehouses.map(w => {
+                                const b = getItemBalanceInWarehouse(balances, item.id, w.id);
+                                return `
+                                <div class="flex justify-between items-center p-2.5 rounded border bg-white">
+                                    <span class="font-semibold text-navy-800">${escapeHtml(w.name)}</span>
+                                    <span class="font-bold ${b.hasValue ? 'text-emerald-700' : 'text-slate-400'}">${escapeHtml(b.display)}</span>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-bold text-navy-900 mb-2">سجل الحركات (${itemTxs.length}):</h4>
+                        <div class="max-h-48 overflow-y-auto border rounded-lg">
+                            <table class="w-full text-right text-[11px]">
+                                <thead class="bg-navy-900 text-white">
+                                    <tr>
+                                        <th class="p-2">التاريخ</th>
+                                        <th class="p-2">نوع الحركة</th>
+                                        <th class="p-2">الكمية</th>
+                                        <th class="p-2">المخزن</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y">
+                                    ${itemTxs.map(t => {
+                                        const wh = AppState.warehouses.find(w => w.id === (t.warehouseId || t.toWarehouseId));
+                                        return `
+                                        <tr>
+                                            <td class="p-2">${escapeHtml(t.date || '-')}</td>
+                                            <td class="p-2 font-bold">${translateTxType(t.type)}</td>
+                                            <td class="p-2">${escapeHtml(t.quantityRaw || String(t.quantityNumeric ?? ''))}</td>
+                                            <td class="p-2">${escapeHtml(wh?.name || '-')}</td>
+                                        </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        /**
+         * ============================================================================
+         * القسم 5: إدارة المعدات (Equipment)
+         * ============================================================================
+         */
+        function renderEquipment(container) {
+            const { balances } = calculateStockLedger();
+            const equipments = AppState.items.filter(i => i.itemType === 'equipment');
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-sm text-slate-600">
+                        إدارة المعدات والأصول، متابعة حالتها الفنية (تعمل / صيانة / عهدة)، وربطها بالموظفين والمواقع.
+                    </div>
+                    <button onclick="openItemModal(null, 'equipment')" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 shrink-0">
+                        <i data-lucide="wrench" class="w-4 h-4 text-gold-400"></i>
+                        <span>إضافة معدة جديدة</span>
+                    </button>
+                </div>
+
+                <div class="erp-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">اسم المعدة</th>
+                                    <th class="p-3">المواصفات / الرقم التسلسلي</th>
+                                    <th class="p-3">التصنيف</th>
+                                    <th class="p-3">الرصيد / العدد</th>
+                                    <th class="p-3">الحالة الفنية</th>
+                                    <th class="p-3">العهدة الحالية</th>
+                                    <th class="p-3">المصدر</th>
+                                    <th class="p-3 text-center">تحديث الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${equipments.length === 0 ? `
+                                    <tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد معدات مسجلة حالياً. يمكنك إضافتها يدوياً أو استيراد ملف "مخزن مينا هاوس معدات".</td></tr>
+                                ` : equipments.map(eq => {
+                                    const unified = getItemUnifiedTotal(balances, eq);
+                                    const emp = AppState.employees.find(e => e.id === eq.custodianId);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(eq.name)}</td>
+                                        <td class="p-3 text-slate-600">${escapeHtml(eq.specs || '-')}</td>
+                                        <td class="p-3 text-slate-600">${escapeHtml(eq.category || 'معدات')}</td>
+                                        <td class="p-3 font-bold text-emerald-700">${escapeHtml(unified.display)}</td>
+                                        <td class="p-3">
+                                            <span class="px-2 py-1 rounded-full text-[11px] font-bold ${
+                                                eq.equipmentStatus === 'تحت الصيانة' ? 'bg-amber-100 text-amber-800' :
+                                                eq.equipmentStatus === 'معطل / مكهن' ? 'bg-rose-100 text-rose-800' :
+                                                'bg-emerald-100 text-emerald-800'
+                                            }">${escapeHtml(eq.equipmentStatus || 'تعمل / متاحة')}</span>
+                                        </td>
+                                        <td class="p-3 text-slate-700">${escapeHtml(emp ? emp.name : 'بالمخزن')}</td>
+                                        <td class="p-3 text-[11px] text-slate-400">${escapeHtml(eq.sourceMeta || 'يدوي')}</td>
+                                        <td class="p-3 text-center">
+                                            <button onclick="openEquipmentStatusModal('${eq.id}')" class="px-2.5 py-1 rounded bg-navy-900 text-white text-[11px] hover:bg-navy-700">تحديث</button>
+                                        </td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openEquipmentStatusModal(eqId) {
+            const eq = AppState.items.find(i => i.id === eqId);
+            if (!eq) return;
+            openModal(`تحديث حالة وعهدة المعدة: ${escapeHtml(eq.name)}`, `
+                <form onsubmit="saveEquipmentStatus(event, '${eqId}')" class="space-y-4 text-sm">
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">الحالة الفنية</label>
+                        <select name="status" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                            <option value="تعمل / متاحة" ${eq.equipmentStatus === 'تعمل / متاحة' ? 'selected' : ''}>تعمل / متاحة بالمخزن</option>
+                            <option value="في الموقع / عهدة" ${eq.equipmentStatus === 'في الموقع / عهدة' ? 'selected' : ''}>في الموقع / عهدة موظف</option>
+                            <option value="تحت الصيانة" ${eq.equipmentStatus === 'تحت الصيانة' ? 'selected' : ''}>تحت الصيانة</option>
+                            <option value="معطل / مكهن" ${eq.equipmentStatus === 'معطل / مكهن' ? 'selected' : ''}>معطل / مكهن</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">الموظف المستلم للعهدة (اختياري)</label>
+                        <select name="custodianId" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                            <option value="">-- بالمخزن (بدون عهدة شخصية) --</option>
+                            ${AppState.employees.map(e => `<option value="${e.id}" ${eq.custodianId === e.id ? 'selected' : ''}>${escapeHtml(e.name)} (${escapeHtml(e.role || '')})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ التحديث</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveEquipmentStatus(e, eqId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const eq = AppState.items.find(i => i.id === eqId);
+            if (!eq) return;
+            eq.equipmentStatus = fd.get('status');
+            eq.custodianId = fd.get('custodianId');
+            await dbPut('items', eq);
+            await reloadAllState();
+            closeModal();
+            setStatus('تم تحديث حالة المعدة بنجاح');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 6 و 7: حركة الوارد وحركة الصادر
+         * ============================================================================
+         */
+        function renderTransactionsSection(container, txType) {
+            const isInbound = txType === 'inbound';
+            const list = AppState.transactions
+                .filter(t => t.type === txType)
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-sm text-slate-600">
+                        ${isInbound ? 'تسجيل كافة عمليات التوريد والاستلام للمخازن وزيادة الأرصدة الفعلية.' : 'تسجيل كافة عمليات الصرف للمشاريع والمستلمين وخصمها من رصيد المخزن المحدد.'}
+                    </div>
+                    <button onclick="openTransactionModal('${txType}')" class="${isInbound ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'} text-white px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 shrink-0 shadow">
+                        <i data-lucide="${isInbound ? 'arrow-down-to-line' : 'arrow-up-from-line'}" class="w-4 h-4"></i>
+                        <span>${isInbound ? 'تسجيل إذن وارد جديد' : 'تسجيل إذن صادر جديد'}</span>
+                    </button>
+                </div>
+
+                <div class="erp-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">رقم الإذن / المرجع</th>
+                                    <th class="p-3">الصنف</th>
+                                    <th class="p-3">الكمية</th>
+                                    <th class="p-3">المخزن</th>
+                                    <th class="p-3">${isInbound ? 'المورد / جهة التوريد' : 'المشروع / الجهة المستفيدة'}</th>
+                                    <th class="p-3">المستلم / المسؤول</th>
+                                    <th class="p-3">ملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${list.length === 0 ? `
+                                    <tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد حركات ${isInbound ? 'وارد' : 'صادر'} مسجلة حتى الآن.</td></tr>
+                                ` : list.map(tx => {
+                                    const item = AppState.items.find(i => i.id === tx.itemId);
+                                    const wh = AppState.warehouses.find(w => w.id === tx.warehouseId);
+                                    const proj = AppState.projects.find(p => p.id === tx.projectId);
+                                    const emp = AppState.employees.find(e => e.id === tx.employeeId);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3 whitespace-nowrap">${escapeHtml(tx.date || '-')}</td>
+                                        <td class="p-3 font-semibold text-navy-800">${escapeHtml(tx.docNumber || '-')}</td>
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(item?.name || 'صنف محذوف')}</td>
+                                        <td class="p-3 font-bold ${isInbound ? 'text-emerald-700' : 'text-rose-700'}">
+                                            ${escapeHtml(tx.quantityRaw || String(tx.quantityNumeric ?? ''))} ${escapeHtml(item?.unit || '')}
+                                        </td>
+                                        <td class="p-3">${escapeHtml(wh?.name || '-')}</td>
+                                        <td class="p-3">${escapeHtml(isInbound ? (tx.supplier || '-') : (proj?.name || tx.beneficiary || '-'))}</td>
+                                        <td class="p-3">${escapeHtml(emp?.name || '-')}</td>
+                                        <td class="p-3 text-slate-500">${escapeHtml(tx.notes || '-')}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openTransactionModal(txType) {
+            if (AppState.warehouses.length === 0 || AppState.items.length === 0) {
+                setStatus('يرجى إضافة مخزن واحد وصنف واحد على الأقل قبل تسجيل الحركات', 'warning');
+                return;
+            }
+            const isInbound = txType === 'inbound';
+            const title = isInbound ? 'تسجيل عملية وارد (إضافة للمخزن)' : 'تسجيل عملية صادر (صرف من المخزن)';
+
+            openModal(title, `
+                <form onsubmit="saveTransactionForm(event, '${txType}')" class="space-y-4 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">التاريخ *</label>
+                            <input type="date" name="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">رقم الإذن / المستند</label>
+                            <input type="text" name="docNumber" placeholder="رقم إذن المخزن الورقي" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">اختر الصنف *</label>
+                            <select name="itemId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر الصنف --</option>
+                                ${AppState.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} ${i.unit ? `(${escapeHtml(i.unit)})` : ''}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المخزن *</label>
+                            <select name="warehouseId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر المخزن --</option>
+                                ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الكمية *</label>
+                            <input type="text" name="quantity" required placeholder="مثال: 10 أو 5 كرتونة" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        ${isInbound ? `
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المورد / جهة التوريد</label>
+                            <input type="text" name="supplier" placeholder="اسم المورد أو الشركة" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        ` : `
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المشروع / الجهة المستفيدة</label>
+                            <select name="projectId" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر المشروع --</option>
+                                ${AppState.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        `}
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الموظف / المستلم</label>
+                            <select name="employeeId" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر الموظف --</option>
+                                ${AppState.employees.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">ملاحظات</label>
+                            <input type="text" name="notes" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">اعتماد الحركة</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveTransactionForm(e, txType) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const parsed = parseQuantityInput(fd.get('quantity'));
+            if (parsed.numeric === null && !parsed.isUnclear) {
+                setStatus('يرجى إدخال كمية صحيحة', 'error');
+                return;
+            }
+
+            const record = {
+                id: generateInternalId('tx'),
+                type: txType,
+                date: fd.get('date'),
+                docNumber: fd.get('docNumber').trim(),
+                itemId: fd.get('itemId'),
+                warehouseId: fd.get('warehouseId'),
+                quantityNumeric: parsed.numeric,
+                quantityRaw: parsed.rawText,
+                isUnclear: parsed.isUnclear,
+                extractedUnit: parsed.unitFromText,
+                supplier: fd.get('supplier')?.trim() || '',
+                projectId: fd.get('projectId') || '',
+                employeeId: fd.get('employeeId') || '',
+                notes: fd.get('notes').trim(),
+                createdAt: new Date().toISOString()
+            };
+
+            await dbPut('transactions', record);
+            await reloadAllState();
+            closeModal();
+            setStatus('تم تسجيل الحركة وتحديث الأرصدة بنجاح');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 8: تحويل الأصناف بين المخازن (Transfers)
+         * ============================================================================
+         */
+        function renderTransfersSection(container) {
+            const transfers = AppState.transactions
+                .filter(t => t.type === 'transfer')
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-sm text-slate-600">
+                        نقل الأصناف بين المخازن المستقلة مع خصم الكمية من المخزن المحوِّل وإضافتها للمخزن المستلم تلقائياً.
+                    </div>
+                    <button onclick="openTransferModal()" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 shrink-0">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4 text-gold-400"></i>
+                        <span>تسجيل إذن تحويل جديد</span>
+                    </button>
+                </div>
+
+                <div class="erp-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">رقم التحويل</th>
+                                    <th class="p-3">الصنف</th>
+                                    <th class="p-3">الكمية المحولة</th>
+                                    <th class="p-3">من مخزن</th>
+                                    <th class="p-3">إلى مخزن</th>
+                                    <th class="p-3">المسؤول</th>
+                                    <th class="p-3">ملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${transfers.length === 0 ? `
+                                    <tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد عمليات تحويل مسجلة بين المخازن حتى الآن.</td></tr>
+                                ` : transfers.map(tx => {
+                                    const item = AppState.items.find(i => i.id === tx.itemId);
+                                    const fromWh = AppState.warehouses.find(w => w.id === tx.fromWarehouseId);
+                                    const toWh = AppState.warehouses.find(w => w.id === tx.toWarehouseId);
+                                    const emp = AppState.employees.find(e => e.id === tx.employeeId);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3">${escapeHtml(tx.date || '-')}</td>
+                                        <td class="p-3 font-semibold">${escapeHtml(tx.docNumber || '-')}</td>
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(item?.name || '-')}</td>
+                                        <td class="p-3 font-bold text-amber-700">${escapeHtml(tx.quantityRaw || String(tx.quantityNumeric ?? ''))} ${escapeHtml(item?.unit || '')}</td>
+                                        <td class="p-3 text-rose-700 font-semibold">${escapeHtml(fromWh?.name || '-')}</td>
+                                        <td class="p-3 text-emerald-700 font-semibold">${escapeHtml(toWh?.name || '-')}</td>
+                                        <td class="p-3">${escapeHtml(emp?.name || '-')}</td>
+                                        <td class="p-3 text-slate-500">${escapeHtml(tx.notes || '-')}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openTransferModal() {
+            if (AppState.warehouses.length < 2) {
+                setStatus('يجب وجود مخزنين على الأقل لإجراء عملية تحويل', 'warning');
+                return;
+            }
+            openModal('تحويل أصناف بين المخازن', `
+                <form onsubmit="saveTransferForm(event)" class="space-y-4 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">تاريخ التحويل *</label>
+                            <input type="date" name="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">رقم إذن التحويل</label>
+                            <input type="text" name="docNumber" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">الصنف المراد تحويله *</label>
+                            <select name="itemId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر الصنف --</option>
+                                ${AppState.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} ${i.unit ? `(${escapeHtml(i.unit)})` : ''}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-rose-800 mb-1">من مخزن (المصدر) *</label>
+                            <select name="fromWarehouseId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر المخزن المحوِّل --</option>
+                                ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-emerald-800 mb-1">إلى مخزن (المستلم) *</label>
+                            <select name="toWarehouseId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر المخزن المستلم --</option>
+                                ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الكمية المحولة *</label>
+                            <input type="text" name="quantity" required placeholder="أدخل الكمية" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المسؤول عن النقل</label>
+                            <select name="employeeId" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر الموظف --</option>
+                                ${AppState.employees.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">سبب التحويل / ملاحظات</label>
+                            <input type="text" name="notes" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                    </div>
+                    <div id="transferFormError" class="text-xs text-rose-600 font-bold hidden"></div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">تنفيذ التحويل</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveTransferForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const fromWh = fd.get('fromWarehouseId');
+            const toWh = fd.get('toWarehouseId');
+            const errBox = document.getElementById('transferFormError');
+
+            if (fromWh === toWh) {
+                errBox.textContent = 'خطأ: لا يمكن التحويل من المخزن إلى نفسه.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const parsed = parseQuantityInput(fd.get('quantity'));
+            if (parsed.numeric === null && !parsed.isUnclear) {
+                errBox.textContent = 'يرجى إدخال كمية صالحة.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            await dbPut('transactions', {
+                id: generateInternalId('trf'),
+                type: 'transfer',
+                date: fd.get('date'),
+                docNumber: fd.get('docNumber').trim(),
+                itemId: fd.get('itemId'),
+                fromWarehouseId: fromWh,
+                toWarehouseId: toWh,
+                quantityNumeric: parsed.numeric,
+                quantityRaw: parsed.rawText,
+                isUnclear: parsed.isUnclear,
+                extractedUnit: parsed.unitFromText,
+                employeeId: fd.get('employeeId') || '',
+                notes: fd.get('notes').trim(),
+                createdAt: new Date().toISOString()
+            });
+
+            await reloadAllState();
+            closeModal();
+            setStatus('تم تنفيذ التحويل بين المخازن وتحديث الأرصدة');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 9: المرتجعات والتسويات (Returns & Adjustments)
+         * ============================================================================
+         */
+        function renderReturnsAndAdjustments(container) {
+            const list = AppState.transactions
+                .filter(t => t.type === 'return' || t.type === 'adjustment')
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="text-sm text-slate-600">
+                        تسجيل مرتجعات المواقع إلى المخازن أو إجراء تسويات جردية معتمدة (بالزيادة أو العجز).
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openReturnAdjModal('return')" class="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>تسجيل مرتجع للمخزن</span>
+                        </button>
+                        <button onclick="openReturnAdjModal('adjustment')" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-gold-400"></i>
+                            <span>تسوية مخزنية</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="erp-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">نوع العملية</th>
+                                    <th class="p-3">الصنف</th>
+                                    <th class="p-3">الكمية / الفرق</th>
+                                    <th class="p-3">المخزن</th>
+                                    <th class="p-3">السبب / الملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${list.length === 0 ? `
+                                    <tr><td colspan="6" class="p-8 text-center text-slate-400">لا توجد مرتجعات أو تسويات مسجلة.</td></tr>
+                                ` : list.map(tx => {
+                                    const item = AppState.items.find(i => i.id === tx.itemId);
+                                    const wh = AppState.warehouses.find(w => w.id === tx.warehouseId);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3">${escapeHtml(tx.date || '-')}</td>
+                                        <td class="p-3">
+                                            <span class="px-2 py-0.5 rounded font-bold ${tx.type === 'return' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">
+                                                ${tx.type === 'return' ? 'مرتجع للمخزن' : 'تسوية مخزنية'}
+                                            </span>
+                                        </td>
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(item?.name || '-')}</td>
+                                        <td class="p-3 font-bold">${escapeHtml(tx.quantityRaw || String(tx.quantityNumeric ?? ''))} ${escapeHtml(item?.unit || '')}</td>
+                                        <td class="p-3">${escapeHtml(wh?.name || '-')}</td>
+                                        <td class="p-3 text-slate-600">${escapeHtml(tx.notes || '-')}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openReturnAdjModal(type) {
+            const isReturn = type === 'return';
+            openModal(isReturn ? 'تسجيل مرتجع إلى المخزن' : 'تسجيل تسوية مخزنية (موجب للزيادة / سالب للعجز)', `
+                <form onsubmit="saveTransactionForm(event, '${type}')" class="space-y-4 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">التاريخ *</label>
+                            <input type="date" name="date" required value="${new Date().toISOString().split('T')[0]}" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">رقم المستند</label>
+                            <input type="text" name="docNumber" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">الصنف *</label>
+                            <select name="itemId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر الصنف --</option>
+                                ${AppState.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المخزن *</label>
+                            <select name="warehouseId" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white">
+                                <option value="">-- اختر المخزن --</option>
+                                ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">${isReturn ? 'الكمية المرتجعة *' : 'قيمة التسوية (+ أو -) *'}</label>
+                            <input type="text" name="quantity" required placeholder="${isReturn ? 'مثال: 3' : 'مثال: -2 أو +5'}" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">السبب والتوضيح *</label>
+                            <input type="text" name="notes" required placeholder="اذكر سبب الإرجاع أو التسوية" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ واعتماد</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        /**
+         * ============================================================================
+         * القسم 10: الجرد الفعلي (Physical Stocktake)
+         * ============================================================================
+         */
+        function renderStocktakeSection(container) {
+            container.innerHTML = `
+                <div class="erp-card p-5 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-base">محضر الجرد الفعلي والمطابقة</h3>
+                            <p class="text-xs text-slate-500">اختر المخزن لإظهار أرصدته الدفترية وإدخال نتائج الجرد الفعلي ومقارنة الفروقات.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <select id="stocktakeWarehouseSelect" onchange="loadStocktakeSheet()" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white font-bold text-navy-900">
+                                <option value="">-- اختر المخزن للجرد --</option>
+                                ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div id="stocktakeSheetArea"></div>
+                </div>
+
+                <!-- سجل محاضر الجرد السابقة -->
+                <div class="erp-card p-5">
+                    <h4 class="font-bold text-navy-900 text-sm mb-3">سجل محاضر الجرد المعتمدة (${AppState.stocktakes.length})</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">تاريخ الجرد</th>
+                                    <th class="p-3">المخزن</th>
+                                    <th class="p-3">الصنف</th>
+                                    <th class="p-3">الرصيد الدفتري</th>
+                                    <th class="p-3">الجرد الفعلي</th>
+                                    <th class="p-3">الفرق</th>
+                                    <th class="p-3">الإجراء المتخذ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${AppState.stocktakes.length === 0 ? `
+                                    <tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد محاضر جرد محفوظة بعد.</td></tr>
+                                ` : AppState.stocktakes.slice().reverse().map(st => {
+                                    const wh = AppState.warehouses.find(w => w.id === st.warehouseId);
+                                    const item = AppState.items.find(i => i.id === st.itemId);
+                                    return `
+                                    <tr>
+                                        <td class="p-3">${escapeHtml(st.date)}</td>
+                                        <td class="p-3">${escapeHtml(wh?.name || '-')}</td>
+                                        <td class="p-3 font-bold">${escapeHtml(item?.name || '-')}</td>
+                                        <td class="p-3">${st.bookQty ?? 'غير مدخل'}</td>
+                                        <td class="p-3 font-bold text-navy-900">${st.actualQty}</td>
+                                        <td class="p-3 font-bold ${st.diff === 0 ? 'text-emerald-600' : 'text-rose-600'}">${st.diff > 0 ? '+' + st.diff : st.diff}</td>
+                                        <td class="p-3 text-slate-600">${st.adjusted ? 'تمت تسوية الرصيد آلياً' : 'توثيق فقط'}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loadStocktakeSheet() {
+            const whId = document.getElementById('stocktakeWarehouseSelect')?.value;
+            const area = document.getElementById('stocktakeSheetArea');
+            if (!whId || !area) return;
+
+            const { balances } = calculateStockLedger();
+            const whItems = AppState.items.filter(item => balances[item.id] && balances[item.id][whId]);
+
+            if (whItems.length === 0) {
+                area.innerHTML = `<p class="text-xs text-slate-400 py-4">لا توجد أصناف مسجلة في هذا المخزن حالياً.</p>`;
+                return;
+            }
+
+            area.innerHTML = `
+                <form onsubmit="submitStocktakeBatch(event, '${whId}')" class="space-y-4">
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-navy-900 text-white">
+                                <tr>
+                                    <th class="p-2.5">اسم الصنف</th>
+                                    <th class="p-2.5">الوحدة</th>
+                                    <th class="p-2.5">الرصيد الدفتري بالنظام</th>
+                                    <th class="p-2.5">الكمية الفعلية بالجرد</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                ${whItems.map(item => {
+                                    const bal = getItemBalanceInWarehouse(balances, item.id, whId);
+                                    return `
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-navy-900">${escapeHtml(item.name)}</td>
+                                        <td class="p-2.5">${escapeHtml(item.unit || '-')}</td>
+                                        <td class="p-2.5 font-semibold text-slate-700">${escapeHtml(bal.display)}</td>
+                                        <td class="p-2.5">
+                                            <input type="number" step="any" data-item-id="${item.id}" data-book="${bal.numeric ?? ''}" placeholder="أدخل العدد الفعلي" class="stocktake-input border border-slate-300 rounded px-2.5 py-1.5 w-36 text-xs">
+                                        </td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-navy-900 cursor-pointer">
+                            <input type="checkbox" id="autoAdjustStocktake" checked class="rounded text-navy-900">
+                            <span>إنشاء قيود تسوية تلقائية لتعديل الأرصدة الدفترية لتطابق الجرد الفعلي</span>
+                        </label>
+                        <button type="submit" class="bg-navy-900 hover:bg-navy-800 text-white px-5 py-2.5 rounded-lg text-xs font-bold">
+                            اعتماد وحفظ محضر الجرد
+                        </button>
+                    </div>
+                </form>
+            `;
+        }
+
+        async function submitStocktakeBatch(e, whId) {
+            e.preventDefault();
+            const inputs = document.querySelectorAll('.stocktake-input');
+            const autoAdjust = document.getElementById('autoAdjustStocktake')?.checked;
+            const today = new Date().toISOString().split('T')[0];
+            let savedCount = 0;
+
+            for (const inp of inputs) {
+                if (inp.value.trim() === '') continue;
+                const actualQty = parseFloat(inp.value);
+                if (isNaN(actualQty)) continue;
+
+                const itemId = inp.dataset.itemId;
+                const bookRaw = inp.dataset.book;
+                const bookQty = bookRaw !== '' ? parseFloat(bookRaw) : 0;
+                const diff = Number((actualQty - bookQty).toFixed(4));
+
+                await dbPut('stocktakes', {
+                    id: generateInternalId('stk'),
+                    date: today,
+                    warehouseId: whId,
+                    itemId,
+                    bookQty: bookRaw !== '' ? bookQty : null,
+                    actualQty,
+                    diff,
+                    adjusted: autoAdjust && diff !== 0
+                });
+
+                if (autoAdjust && (diff !== 0 || bookRaw === '')) {
+                    await dbPut('transactions', {
+                        id: generateInternalId('adj'),
+                        type: bookRaw === '' ? 'opening' : 'adjustment',
+                        date: today,
+                        itemId,
+                        warehouseId: whId,
+                        quantityNumeric: bookRaw === '' ? actualQty : diff,
+                        quantityRaw: String(bookRaw === '' ? actualQty : diff),
+                        notes: 'تسوية ناتجة عن محضر الجرد الفعلي'
+                    });
+                }
+                savedCount++;
+            }
+
+            if (savedCount > 0) {
+                await reloadAllState();
+                setStatus(`تم اعتماد الجرد الفعلي لعدد ${savedCount} صنف`);
+                renderCurrentSection();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * القسم 11 و 12: الموظفين والمستلمين / المشاريع والجهات المستفيدة
+         * ============================================================================
+         */
+        function renderEmployeesSection(container) {
+            container.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <p class="text-sm text-slate-600">سجل أمناء المخازن، المهندسين، وفنيي المواقع المستلمين للعهد والخامات.</p>
+                    <button onclick="openEmployeeModal()" class="bg-navy-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-gold-400"></i>
+                        <span>إضافة موظف / مستلم</span>
+                    </button>
+                </div>
+                <div class="erp-card overflow-hidden">
+                    <table class="w-full text-right text-xs border-collapse">
+                        <thead class="table-header">
+                            <tr>
+                                <th class="p-3">الاسم الكامل</th>
+                                <th class="p-3">المسمى الوظيفي</th>
+                                <th class="p-3">القسم / الإدارة</th>
+                                <th class="p-3">رقم الهاتف</th>
+                                <th class="p-3">عدد حركات الاستلام</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${AppState.employees.length === 0 ? `
+                                <tr><td colspan="5" class="p-8 text-center text-slate-400">لا يوجد موظفون مسجلون بعد.</td></tr>
+                            ` : AppState.employees.map(emp => {
+                                const txCount = AppState.transactions.filter(t => t.employeeId === emp.id).length;
+                                return `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-navy-900">${escapeHtml(emp.name)}</td>
+                                    <td class="p-3">${escapeHtml(emp.role || '-')}</td>
+                                    <td class="p-3">${escapeHtml(emp.department || '-')}</td>
+                                    <td class="p-3">${escapeHtml(emp.phone || '-')}</td>
+                                    <td class="p-3 font-bold text-navy-800">${txCount}</td>
+                                </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function openEmployeeModal() {
+            openModal('إضافة موظف أو مستلم جديد', `
+                <form onsubmit="saveEmployeeForm(event)" class="space-y-4 text-sm">
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">الاسم الكامل *</label>
+                        <input type="text" name="name" required class="w-full border border-slate-300 rounded-lg p-2.5">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">المسمى الوظيفي</label>
+                            <input type="text" name="role" placeholder="مهندس موقع، أمين مخزن، مشرف..." class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الإدارة / التخصص</label>
+                            <input type="text" name="department" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-navy-900 mb-1">رقم الهاتف</label>
+                            <input type="text" name="phone" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ الموظف</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveEmployeeForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            await dbPut('employees', {
+                id: generateInternalId('emp'),
+                name: fd.get('name').trim(),
+                role: fd.get('role').trim(),
+                department: fd.get('department').trim(),
+                phone: fd.get('phone').trim()
+            });
+            await reloadAllState();
+            closeModal();
+            setStatus('تمت إضافة الموظف بنجاح');
+            renderCurrentSection();
+        }
+
+        function renderProjectsSection(container) {
+            container.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <p class="text-sm text-slate-600">المشاريع والمواقع والجهات المستفيدة التي يتم توجيه الصرف إليها.</p>
+                    <button onclick="openProjectModal()" class="bg-navy-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4 text-gold-400"></i>
+                        <span>إضافة مشروع / جهة مستفيدة</span>
+                    </button>
+                </div>
+                <div class="erp-card overflow-hidden">
+                    <table class="w-full text-right text-xs border-collapse">
+                        <thead class="table-header">
+                            <tr>
+                                <th class="p-3">اسم المشروع / الجهة</th>
+                                <th class="p-3">الموقع</th>
+                                <th class="p-3">مدير المشروع</th>
+                                <th class="p-3">الحالة</th>
+                                <th class="p-3">عدد أذون الصرف</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${AppState.projects.length === 0 ? `
+                                <tr><td colspan="5" class="p-8 text-center text-slate-400">لا توجد مشاريع مسجلة بعد.</td></tr>
+                            ` : AppState.projects.map(proj => {
+                                const txCount = AppState.transactions.filter(t => t.projectId === proj.id).length;
+                                return `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-navy-900">${escapeHtml(proj.name)}</td>
+                                    <td class="p-3">${escapeHtml(proj.location || '-')}</td>
+                                    <td class="p-3">${escapeHtml(proj.manager || '-')}</td>
+                                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">${escapeHtml(proj.status || 'نشط')}</span></td>
+                                    <td class="p-3 font-bold">${txCount}</td>
+                                </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function openProjectModal() {
+            openModal('إضافة مشروع أو جهة مستفيدة', `
+                <form onsubmit="saveProjectForm(event)" class="space-y-4 text-sm">
+                    <div>
+                        <label class="block font-bold text-navy-900 mb-1">اسم المشروع / الجهة *</label>
+                        <input type="text" name="name" required placeholder="مثال: مشروع مينا هاوس / موقع اسكوير" class="w-full border border-slate-300 rounded-lg p-2.5">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">الموقع</label>
+                            <input type="text" name="location" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-navy-900 mb-1">مدير المشروع</label>
+                            <input type="text" name="manager" class="w-full border border-slate-300 rounded-lg p-2.5">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-slate-600">إلغاء</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-navy-900 text-white font-bold">حفظ المشروع</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        async function saveProjectForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            await dbPut('projects', {
+                id: generateInternalId('prj'),
+                name: fd.get('name').trim(),
+                location: fd.get('location').trim(),
+                manager: fd.get('manager').trim(),
+                status: 'نشط'
+            });
+            await reloadAllState();
+            closeModal();
+            setStatus('تم حفظ المشروع بنجاح');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 13: التقارير والإحصائيات (Reports)
+         * ============================================================================
+         */
+        function renderReportsSection(container) {
+            const { balances } = calculateStockLedger();
+
+            // تقرير الأصناف ذات البيانات غير المكتملة أو الكميات النصية غير الرقمية
+            const unclearItems = AppState.items.filter(item => {
+                const u = getItemUnifiedTotal(balances, item);
+                return !u.hasNumeric || !item.unit;
+            });
+
+            // التقرير المالي للأصناف المسعرة
+            const financialRows = AppState.items
+                .filter(i => i.unitPrice !== null && i.unitPrice !== undefined)
+                .map(i => {
+                    const u = getItemUnifiedTotal(balances, i);
+                    const totalVal = u.hasNumeric ? u.numeric * parseFloat(i.unitPrice) : 0;
+                    return { item: i, unified: u, totalVal };
+                });
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="erp-card p-5">
+                        <h4 class="font-bold text-navy-900 text-sm mb-2">تقرير المقارنة بين المخازن</h4>
+                        <p class="text-xs text-slate-500 mb-4">عرض تفصيلي لأرصدة كل صنف عبر جميع المخازن جنباً إلى جنب.</p>
+                        <button onclick="exportAllWarehousesComparison()" class="w-full bg-navy-900 text-white py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-gold-400"></i>
+                            <span>تصدير مصفوفة المخازن (Excel)</span>
+                        </button>
+                    </div>
+
+                    <div class="erp-card p-5">
+                        <h4 class="font-bold text-navy-900 text-sm mb-2">تقرير التدقيق والبيانات الناقصة</h4>
+                        <p class="text-xs text-slate-500 mb-4">يوجد <strong>${unclearItems.length}</strong> صنف بكميات غير رقمية أو بدون وحدة قياس.</p>
+                        <button onclick="exportIncompleteItemsReport()" class="w-full bg-amber-600 text-white py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                            <span>تصدير تقرير المراجعة (Excel)</span>
+                        </button>
+                    </div>
+
+                    <div class="erp-card p-5">
+                        <h4 class="font-bold text-navy-900 text-sm mb-2">التقرير المالي للمخزون</h4>
+                        <p class="text-xs text-slate-500 mb-4">يشمل <strong>${financialRows.length}</strong> صنف مسعّر من إجمالي قاعدة البيانات.</p>
+                        <button onclick="exportFinancialReport()" class="w-full bg-emerald-700 text-white py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
+                            <i data-lucide="coins" class="w-4 h-4"></i>
+                            <span>تصدير التقييم المالي (Excel)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- جدول مقارنة الأرصدة عبر المخازن -->
+                <div class="erp-card p-5">
+                    <h3 class="font-bold text-navy-900 text-sm mb-4">مصفوفة الأرصدة التفصيلية حسب كل مخزن</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs border-collapse">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="p-3">الصنف</th>
+                                    <th class="p-3">الوحدة</th>
+                                    ${AppState.warehouses.map(w => `<th class="p-3">${escapeHtml(w.name)}</th>`).join('')}
+                                    <th class="p-3 bg-navy-800 text-gold-400">الإجمالي الموحد</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${AppState.items.slice(0, 150).map(item => {
+                                    const unified = getItemUnifiedTotal(balances, item);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-3 font-bold text-navy-900">${escapeHtml(item.name)}</td>
+                                        <td class="p-3">${escapeHtml(item.unit || '-')}</td>
+                                        ${AppState.warehouses.map(w => {
+                                            const b = getItemBalanceInWarehouse(balances, item.id, w.id);
+                                            return `<td class="p-3 ${b.hasValue ? 'text-navy-900 font-semibold' : 'text-slate-400'}">${escapeHtml(b.display)}</td>`;
+                                        }).join('')}
+                                        <td class="p-3 font-bold text-emerald-700 bg-emerald-50/40">${escapeHtml(unified.display)}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * ============================================================================
+         * القسم 14: مراجعة الأصناف المتكررة والمشتبه بتشابهها (Duplicates Review)
+         * ============================================================================
+         */
+        function normalizeArabicText(str) {
+            return (str || '')
+                .toLowerCase()
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[\s\-_\/\\.,()]+/g, ' ')
+                .trim();
+        }
+
+        function findDuplicateGroups() {
+            const groups = [];
+            const visited = new Set();
+
+            for (let i = 0; i < AppState.items.length; i++) {
+                if (visited.has(AppState.items[i].id)) continue;
+                const base = AppState.items[i];
+                const baseNorm = normalizeArabicText(base.name);
+                if (!baseNorm) continue;
+
+                const matches = [base];
+                for (let j = i + 1; j < AppState.items.length; j++) {
+                    if (visited.has(AppState.items[j].id)) continue;
+                    const cand = AppState.items[j];
+                    const candNorm = normalizeArabicText(cand.name);
+
+                    if (baseNorm === candNorm || (baseNorm.length > 4 && candNorm.length > 4 && (baseNorm.includes(candNorm) || candNorm.includes(baseNorm)))) {
+                        matches.push(cand);
+                        visited.add(cand.id);
+                    }
+                }
+
+                if (matches.length > 1) {
+                    visited.add(base.id);
+                    groups.push(matches);
+                }
+            }
+            return groups;
+        }
+
+        function renderDuplicatesSection(container) {
+            const groups = findDuplicateGroups();
+
+            container.innerHTML = `
+                <div class="erp-card p-5 bg-amber-50/60 border-amber-200">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-navy-900 space-y-1">
+                            <p class="font-bold">فحص ذكي للتشابه دون حذف تلقائي:</p>
+                            <p class="text-slate-600">يقوم النظام باكتشاف الأصناف المتطابقة أو المتشابهة في الاسم عبر الملفات المختلفة. يمكنك دمج سجلين متطابقين لنقل كافة حركاتهما وأرصدتهما تحت سجل واحد مع الاحتفاظ بسجل المصدرين.</p>
+                        </div>
+                    </div>
+                </div>
+
+                ${groups.length === 0 ? `
+                    <div class="erp-card p-12 text-center text-slate-400">
+                        <i data-lucide="check-circle-2" class="w-12 h-12 mx-auto mb-3 text-emerald-500"></i>
+                        <p class="font-bold text-navy-900">لا توجد أصناف متكررة أو مشتبه بتشابهها حالياً</p>
+                    </div>
+                ` : `
+                    <div class="space-y-4">
+                        ${groups.map((grp, idx) => `
+                            <div class="erp-card p-5 border-r-4 border-amber-500">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-bold text-amber-700">مجموعة تشابه رقم #${idx + 1} (${grp.length} سجلات)</span>
+                                    <button onclick="mergeDuplicateGroup('${grp.map(x => x.id).join(',')}')" class="bg-navy-900 hover:bg-navy-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                                        دمج في السجل الأول ونقل الأرصدة
+                                    </button>
+                                </div>
+                                <div class="divide-y divide-slate-100">
+                                    ${grp.map((item, subIdx) => `
+                                        <div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                                            <div>
+                                                <span class="font-bold text-navy-900">${subIdx === 0 ? '★ ' : ''}${escapeHtml(item.name)}</span>
+                                                <span class="text-slate-500 mr-2">(${escapeHtml(item.category || 'بدون قسم')} | ${escapeHtml(item.unit || 'بدون وحدة')})</span>
+                                            </div>
+                                            <span class="text-[11px] text-slate-400">${escapeHtml(item.sourceMeta || 'إدخال يدوي')}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            `;
+        }
+
+        async function mergeDuplicateGroup(idsCsv) {
+            const ids = idsCsv.split(',');
+            if (ids.length < 2) return;
+            const targetId = ids[0];
+            const targetItem = AppState.items.find(i => i.id === targetId);
+            if (!targetItem) return;
+
+            const mergedSources = [targetItem.sourceMeta || ''];
+
+            for (let k = 1; k < ids.length; k++) {
+                const dupId = ids[k];
+                const dupItem = AppState.items.find(i => i.id === dupId);
+                if (!dupItem) continue;
+
+                if (dupItem.sourceMeta) mergedSources.push(dupItem.sourceMeta);
+                if (!targetItem.unit && dupItem.unit) targetItem.unit = dupItem.unit;
+                if (!targetItem.category && dupItem.category) targetItem.category = dupItem.category;
+
+                // نقل جميع الحركات إلى الصنف الأساسي
+                for (const tx of AppState.transactions) {
+                    if (tx.itemId === dupId) {
+                        tx.itemId = targetId;
+                        await dbPut('transactions', tx);
+                    }
+                }
+                await dbDelete('items', dupId);
+            }
+
+            targetItem.sourceMeta = [...new Set(mergedSources.filter(Boolean))].join(' + ');
+            await dbPut('items', targetItem);
+            await reloadAllState();
+            setStatus('تم دمج الأصناف المتشابهة ونقل جميع أرصدتها بنجاح');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * القسم 15: محرك استيراد وتصدير Excel الاحترافي (SheetJS)
+         * - يدعم استيراد ملفات متعددة في نفس الوقت (XLSX / XLS)
+         * - يقرأ جميع أوراق العمل داخل كل ملف
+         * - يحلل البنية والأعمدة ويكتشف اسم المخزن تلقائياً من اسم الملف أو الورقة
+         * - يمنع تكرار استيراد نفس الملف والورقة عن غير قصد
+         * - يحتفظ باسم الملف والورقة ورقم الصف كمصدر لكل سجل
+         * - يعالج الكميات النصية مثل "7 كرتونة" دون تحويل البيانات غير الواضحة لصفر
+         * ============================================================================
+         */
+        function renderExcelSection(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- بطاقة رفع واستيراد ملفات Excel -->
+                    <div class="erp-card p-6 lg:col-span-2 space-y-5">
+                        <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                            <div class="w-11 h-11 rounded-xl bg-navy-900 text-gold-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-base">استيراد ملفات Excel (متعدد الملفات وأوراق العمل)</h3>
+                                <p class="text-xs text-slate-500">اختر ملفاً واحداً أو عدة ملفات معاً (مثل: مخزن اسكوير، مينا هاوس حصر، خامات، معدات)</p>
+                            </div>
+                        </div>
+
+                        <label class="block border-2 border-dashed border-navy-700/40 hover:border-gold-500 rounded-xl p-8 text-center cursor-pointer bg-slate-50/70 transition-colors">
+                            <input type="file" id="excelMultiFileInput" multiple accept=".xlsx,.xls" onchange="handleExcelFilesSelected(event)" class="hidden">
+                            <i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-navy-800 mb-2"></i>
+                            <div class="font-bold text-navy-900 text-sm">اضغط لاختيار ملفات Excel (.xlsx / .xls)</div>
+                            <div class="text-xs text-slate-500 mt-1">يمكنك تحديد الملفات الأربعة دفعة واحدة لمعاينة وتحليل كل ورقة عمل قبل الحفظ</div>
+                        </label>
+
+                        <!-- منطقة معاينة وربط الأعمدة -->
+                        <div id="excelPreviewContainer"></div>
+                    </div>
+
+                    <!-- بطاقة التصدير الاحترافي إلى Excel -->
+                    <div class="erp-card p-6 space-y-4">
+                        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <i data-lucide="download" class="w-5 h-5 text-emerald-600"></i>
+                            <h3 class="font-bold text-navy-900 text-base">تصدير التقارير إلى Excel (.xlsx)</h3>
+                        </div>
+                        <p class="text-xs text-slate-500">تصدير منظم بعناوين واضحة وأعمدة جاهزة للفلترة والطباعة:</p>
+                        
+                        <div class="space-y-2.5 text-xs">
+                            <button onclick="exportAllWarehousesComparison()" class="w-full text-right p-3 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold flex items-center justify-between">
+                                <span>1. تصدير جميع بيانات وأرصدة المخازن</span>
+                                <i data-lucide="file-down" class="w-4 h-4 text-gold-400"></i>
+                            </button>
+
+                            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                                <label class="font-bold text-navy-900 block">2. تصدير مخزن محدد منفرداً:</label>
+                                <div class="flex gap-2">
+                                    <select id="exportSingleWhSelect" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                                        ${AppState.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}
+                                    </select>
+                                    <button onclick="exportSingleWarehouse(document.getElementById('exportSingleWhSelect').value)" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold">تصدير</button>
+                                </div>
+                            </div>
+
+                            <button onclick="exportItemsCatalog()" class="w-full text-right p-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold flex items-center justify-between">
+                                <span>3. تصدير قاعدة بيانات الأصناف</span>
+                                <i data-lucide="package" class="w-4 h-4 text-navy-700"></i>
+                            </button>
+
+                            <button onclick="exportTransactionsLog()" class="w-full text-right p-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold flex items-center justify-between">
+                                <span>4. تصدير حركة الوارد والصادر والتحويلات</span>
+                                <i data-lucide="activity" class="w-4 h-4 text-navy-700"></i>
+                            </button>
+
+                            <button onclick="exportEquipmentRegister()" class="w-full text-right p-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold flex items-center justify-between">
+                                <span>5. تصدير سجل المعدات وحالتها</span>
+                                <i data-lucide="wrench" class="w-4 h-4 text-navy-700"></i>
+                            </button>
+
+                            <button onclick="exportStocktakeReport()" class="w-full text-right p-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold flex items-center justify-between">
+                                <span>6. تصدير تقارير الجرد الفعلي</span>
+                                <i data-lucide="clipboard-check" class="w-4 h-4 text-navy-700"></i>
+                            </button>
+
+                            <button onclick="exportFinancialReport()" class="w-full text-right p-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold flex items-center justify-between">
+                                <span>7. تصدير التقرير المالي (للأصناف المسعرة)</span>
+                                <i data-lucide="coins" class="w-4 h-4 text-gold-600"></i>
+                            </button>
+                        </div>
+
+                        <!-- سجل الملفات المستوردة سابقاً -->
+                        <div class="pt-4 border-t border-slate-200">
+                            <h4 class="font-bold text-navy-900 text-xs mb-2">سجل الملفات المستوردة (${AppState.importLogs.length})</h4>
+                            <div class="max-h-36 overflow-y-auto space-y-1.5 text-[11px]">
+                                ${AppState.importLogs.length === 0 ? '<p class="text-slate-400">لم يتم استيراد أي ملف بعد</p>' :
+                                AppState.importLogs.slice().reverse().map(log => `
+                                    <div class="p-2 rounded bg-slate-50 border flex justify-between items-center">
+                                        <span class="truncate font-semibold text-navy-800" title="${escapeHtml(log.signature)}">${escapeHtml(log.fileName)} (${escapeHtml(log.sheetName)})</span>
+                                        <span class="text-emerald-700 font-bold shrink-0">${log.rowsCount} سجل</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // الكشف التلقائي الذكي عن رؤوس الأعمدة في ورقة Excel
+        function detectSheetHeadersAndMapping(rawRows) {
+            if (!rawRows || rawRows.length === 0) return null;
+
+            // البحث عن صف العناوين الفعلي (أول صف يحتوي على نصين غير رقميين على الأقل)
+            let headerRowIndex = 0;
+            for (let r = 0; r < Math.min(rawRows.length, 15); r++) {
+                const row = rawRows[r] || [];
+                const textCells = row.filter(c => c !== null && c !== undefined && isNaN(Number(String(c).trim())) && String(c).trim().length > 1);
+                if (textCells.length >= 2) {
+                    headerRowIndex = r;
+                    break;
+                }
+            }
+
+            const headers = (rawRows[headerRowIndex] || []).map((h, idx) => ({
+                index: idx,
+                label: h !== null && h !== undefined && String(h).trim() !== '' ? String(h).trim() : `عمود ${idx + 1}`
+            }));
+
+            // تخمين الربط التلقائي للحقول
+            const guessCol = (keywords) => {
+                const found = headers.find(h => keywords.some(k => h.label.toLowerCase().includes(k)));
+                return found ? found.index : -1;
+            };
+
+            const mapping = {
+                name: guessCol(['اسم الصنف', 'الصنف', 'البيان', 'اسم المعدة', 'المادة', 'الوصف', 'name', 'item', 'description']),
+                quantity: guessCol(['الكمية', 'الرصيد', 'العدد', 'رصيد', 'كمية', 'qty', 'quantity', 'balance', 'stock']),
+                unit: guessCol(['الوحدة', 'وحدة', 'القياس', 'unit', 'uom']),
+                category: guessCol(['القسم', 'التصنيف', 'المجموعة', 'البند', 'النوع', 'category', 'group', 'type']),
+                specs: guessCol(['المواصفات', 'ملاحظات', 'الرقم التسلسلي', 'الماركة', 'المقاس', 'specs', 'notes', 'serial']),
+                price: guessCol(['السعر', 'سعر', 'التكلفة', 'القيمة', 'price', 'cost'])
+            };
+
+            // إذا لم يُكتشف عمود الاسم، نختار أول عمود نصي غير رقمي
+            if (mapping.name === -1 && headers.length > 0) {
+                mapping.name = headers.length > 1 ? 1 : 0;
+            }
+
+            return { headerRowIndex, headers, mapping };
+        }
+
+        async function handleExcelFilesSelected(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            setStatus('جاري قراءة وتحليل ملفات Excel...');
+            const stagingSheets = [];
+
+            for (const file of files) {
+                try {
+                    const buffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(buffer, { type: 'array' });
+                    const cleanFileName = file.name.replace(/\.(xlsx|xls)$/i, '').trim();
+
+                    workbook.SheetNames.forEach(sheetName => {
+                        const worksheet = workbook.Sheets[sheetName];
+                        const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                        // استبعاد الصفوف الفارغة تماماً
+                        const nonEmptyRows = rawRows.filter(r => Array.isArray(r) && r.some(cell => String(cell).trim() !== ''));
+                        if (nonEmptyRows.length < 2) return;
+
+                        const analysis = detectSheetHeadersAndMapping(nonEmptyRows);
+                        const signature = `${file.name}::${sheetName}`;
+                        const alreadyImported = AppState.importLogs.some(l => l.signature === signature);
+
+                        // اقتراح اسم المخزن بدقة دون افتراض دمج المسميات المختلفة
+                        const suggestedWarehouse = workbook.SheetNames.length > 1
+                            ? `${cleanFileName} - ${sheetName}`
+                            : cleanFileName;
+
+                        // اكتشاف ما إذا كان الملف خاصاً بالمعدات
+                        const isEquipmentSheet = /معدات|equipment|آلات/i.test(`${cleanFileName} ${sheetName}`);
+
+                        stagingSheets.push({
+                            uid: generateInternalId('stg'),
+                            fileName: file.name,
+                            sheetName,
+                            signature,
+                            alreadyImported,
+                            suggestedWarehouse,
+                            suggestedCategory: sheetName,
+                            defaultItemType: isEquipmentSheet ? 'equipment' : 'material',
+                            rawRows: nonEmptyRows,
+                            headerRowIndex: analysis.headerRowIndex,
+                            headers: analysis.headers,
+                            mapping: analysis.mapping,
+                            selected: !alreadyImported
+                        });
+                    });
+                } catch (err) {
+                    console.error(err);
+                    setStatus(`تعذر قراءة الملف: ${file.name}`, 'error');
+                }
+            }
+
+            AppState.excelStaging = stagingSheets;
+            renderExcelStagingPreview();
+            setStatus(`تم تحليل ${stagingSheets.length} ورقة عمل بنجاح`);
+        }
+
+        function renderExcelStagingPreview() {
+            const container = document.getElementById('excelPreviewContainer');
+            const sheets = AppState.excelStaging;
+            if (!container || !sheets) return;
+
+            if (sheets.length === 0) {
+                container.innerHTML = `<div class="p-4 rounded-lg bg-amber-50 text-amber-800 text-xs">لم يتم العثور على بيانات صالحة للاستيراد في الملفات المحددة.</div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="space-y-5 pt-4 border-t border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="font-bold text-navy-900 text-sm">معاينة وتكوين أوراق العمل المكتشفة (${sheets.length} ورقة)</h4>
+                        <button onclick="executeExcelStagingImport()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>اعتماد واستيراد الأوراق المحددة</span>
+                        </button>
+                    </div>
+
+                    ${sheets.map((st, sIdx) => {
+                        const previewDataRows = st.rawRows.slice(st.headerRowIndex + 1, st.headerRowIndex + 6);
+                        return `
+                        <div class="border rounded-xl p-4 ${st.alreadyImported ? 'bg-amber-50/50 border-amber-300' : 'bg-white border-slate-300'} space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" ${st.selected ? 'checked' : ''} onchange="AppState.excelStaging[${sIdx}].selected = this.checked" class="w-4 h-4 rounded text-navy-900">
+                                    <div>
+                                        <span class="font-bold text-navy-900 text-sm">${escapeHtml(st.fileName)}</span>
+                                        <span class="mx-1.5 text-slate-400">|</span>
+                                        <span class="text-xs font-bold text-gold-600">ورقة: ${escapeHtml(st.sheetName)}</span>
+                                        <span class="text-xs text-slate-500 mr-2">(${st.rawRows.length - st.headerRowIndex - 1} صف)</span>
+                                    </div>
+                                </label>
+                                ${st.alreadyImported ? `
+                                    <span class="px-2.5 py-1 rounded bg-amber-200 text-amber-900 text-[11px] font-bold">
+                                        تنبيه: تم استيراد هذه الورقة سابقاً (تم إلغاء تحديدها لمنع التكرار)
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- إعدادات المخزن والقسم والنوع لهذه الورقة -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <label class="block font-bold text-navy-900 mb-1">اسم المخزن التابع له (مستقل) *</label>
+                                    <input type="text" value="${escapeHtml(st.suggestedWarehouse)}" onchange="AppState.excelStaging[${sIdx}].suggestedWarehouse = this.value" class="w-full border border-slate-300 rounded-lg p-2 font-semibold">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-navy-900 mb-1">القسم الافتراضي (عند عدم وجود عمود قسم)</label>
+                                    <input type="text" value="${escapeHtml(st.suggestedCategory)}" onchange="AppState.excelStaging[${sIdx}].suggestedCategory = this.value" class="w-full border border-slate-300 rounded-lg p-2">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-navy-900 mb-1">نوع سجلات هذه الورقة</label>
+                                    <select onchange="AppState.excelStaging[${sIdx}].defaultItemType = this.value" class="w-full border border-slate-300 rounded-lg p-2 bg-white">
+                                        <option value="material" ${st.defaultItemType === 'material' ? 'selected' : ''}>خامات ومستلزمات</option>
+                                        <option value="equipment" ${st.defaultItemType === 'equipment' ? 'selected' : ''}>معدات وأصول</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- ربط الأعمدة بحقول النظام -->
+                            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                                <div class="text-[11px] font-bold text-navy-900 mb-2">مطابقة أعمدة Excel بحقول النظام:</div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+                                    ${[
+                                        { key: 'name', label: 'اسم الصنف *' },
+                                        { key: 'quantity', label: 'الكمية / الرصيد' },
+                                        { key: 'unit', label: 'وحدة القياس' },
+                                        { key: 'category', label: 'القسم / التصنيف' },
+                                        { key: 'specs', label: 'المواصفات / ملاحظات' },
+                                        { key: 'price', label: 'السعر' }
+                                    ].map(field => `
+                                        <div>
+                                            <label class="block text-slate-600 font-semibold mb-1">${field.label}</label>
+                                            <select onchange="AppState.excelStaging[${sIdx}].mapping['${field.key}'] = parseInt(this.value)" class="w-full border border-slate-300 rounded p-1.5 bg-white">
+                                                <option value="-1">-- غير موجود --</option>
+                                                ${st.headers.map(h => `<option value="${h.index}" ${st.mapping[field.key] === h.index ? 'selected' : ''}>${escapeHtml(h.label)}</option>`).join('')}
+                                            </select>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- معاينة أول 5 صفوف -->
+                            <div class="overflow-x-auto border rounded-lg">
+                                <table class="w-full text-right text-[11px]">
+                                    <thead class="bg-navy-900 text-white">
+                                        <tr>
+                                            ${st.headers.map(h => `<th class="p-2 whitespace-nowrap">${escapeHtml(h.label)}</th>`).join('')}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y">
+                                        ${previewDataRows.map(r => `
+                                            <tr>
+                                                ${st.headers.map(h => `<td class="p-2 whitespace-nowrap text-slate-700">${escapeHtml(String(r[h.index] ?? ''))}</td>`).join('')}
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        async function executeExcelStagingImport() {
+            const selectedSheets = (AppState.excelStaging || []).filter(s => s.selected);
+            if (selectedSheets.length === 0) {
+                setStatus('لم يتم تحديد أي ورقة عمل للاستيراد', 'warning');
+                return;
+            }
+
+            setStatus('جاري استيراد البيانات وحفظها في قاعدة البيانات المحلية...');
+            let totalImportedRows = 0;
+
+            for (const st of selectedSheets) {
+                const whName = (st.suggestedWarehouse || st.fileName).trim();
+                // البحث عن المخزن بنفس الاسم الدقيق أو إنشاؤه مستقلاً
+                let warehouse = AppState.warehouses.find(w => w.name.trim() === whName);
+                if (!warehouse) {
+                    warehouse = {
+                        id: generateInternalId('wh'),
+                        name: whName,
+                        location: 'مستورد من Excel',
+                        keeper: '',
+                        notes: `تم إنشاؤه من ملف: ${st.fileName}`,
+                        updatedAt: new Date().toISOString()
+                    };
+                    await dbPut('warehouses', warehouse);
+                    AppState.warehouses.push(warehouse);
+                }
+
+                const newItems = [];
+                const newTransactions = [];
+                const m = st.mapping;
+
+                for (let rIdx = st.headerRowIndex + 1; rIdx < st.rawRows.length; rIdx++) {
+                    const row = st.rawRows[rIdx];
+                    if (!row) continue;
+
+                    const rawName = m.name >= 0 ? String(row[m.name] ?? '').trim() : '';
+                    if (!rawName || /^(الإجمالي|المجموع|total|sum)$/i.test(rawName)) continue;
+
+                    const rawQty = m.quantity >= 0 ? row[m.quantity] : '';
+                    const parsedQty = parseQuantityInput(rawQty);
+
+                    let unitStr = m.unit >= 0 ? String(row[m.unit] ?? '').trim() : '';
+                    if (!unitStr && parsedQty.unitFromText) {
+                        unitStr = parsedQty.unitFromText;
+                    }
+
+                    const categoryStr = m.category >= 0 && String(row[m.category] ?? '').trim() !== ''
+                        ? String(row[m.category]).trim()
+                        : (st.suggestedCategory || '');
+
+                    const specsStr = m.specs >= 0 ? String(row[m.specs] ?? '').trim() : '';
+                    const priceRaw = m.price >= 0 ? String(row[m.price] ?? '').trim() : '';
+                    const unitPrice = priceRaw !== '' && !isNaN(parseFloat(priceRaw)) ? parseFloat(priceRaw) : null;
+
+                    const excelRowNumber = rIdx + 1;
+                    const sourceMeta = `${st.fileName} | ورقة: ${st.sheetName} | صف: ${excelRowNumber}`;
+
+                    // التحقق مما إذا كان الصنف موجوداً بنفس الاسم الدقيق والوحدة
+                    let itemObj = AppState.items.find(it =>
+                        it.name.trim() === rawName &&
+                        (it.unit || '') === unitStr &&
+                        it.itemType === st.defaultItemType
+                    );
+
+                    if (!itemObj) {
+                        itemObj = {
+                            id: generateInternalId('itm'),
+                            name: rawName,
+                            itemType: st.defaultItemType,
+                            category: categoryStr,
+                            unit: unitStr,
+                            unitPrice: unitPrice,
+                            specs: specsStr,
+                            equipmentStatus: 'تعمل / متاحة',
+                            custodianId: '',
+                            sourceMeta: sourceMeta,
+                            updatedAt: new Date().toISOString()
+                        };
+                        newItems.push(itemObj);
+                        AppState.items.push(itemObj);
+                    }
+
+                    // تسجيل الرصيد الافتتاحي في المخزن المحدد فقط إذا وُجدت قيمة أو نص كمية
+                    if (parsedQty.rawText !== '') {
+                        newTransactions.push({
+                            id: generateInternalId('tx'),
+                            type: 'opening',
+                            date: new Date().toISOString().split('T')[0],
+                            itemId: itemObj.id,
+                            warehouseId: warehouse.id,
+                            quantityNumeric: parsedQty.numeric,
+                            quantityRaw: parsedQty.rawText,
+                            isUnclear: parsedQty.isUnclear,
+                            extractedUnit: parsedQty.unitFromText,
+                            notes: `استيراد من ${sourceMeta}`
+                        });
+                    }
+
+                    totalImportedRows++;
+                }
+
+                if (newItems.length > 0) await dbBulkPut('items', newItems);
+                if (newTransactions.length > 0) await dbBulkPut('transactions', newTransactions);
+
+                await dbPut('importLogs', {
+                    id: generateInternalId('imp'),
+                    signature: st.signature,
+                    fileName: st.fileName,
+                    sheetName: st.sheetName,
+                    warehouseName: whName,
+                    rowsCount: totalImportedRows,
+                    importedAt: new Date().toISOString()
+                });
+            }
+
+            AppState.excelStaging = null;
+            await reloadAllState();
+            setStatus(`اكتمل الاستيراد بنجاح: تمت معالجة ${totalImportedRows} سجل وحفظها محلياً`);
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * دوال التصدير الاحترافي إلى Excel (.xlsx)
+         * ============================================================================
+         */
+        function writeStyledWorkbook(sheetsData, fileName) {
+            const wb = XLSX.utils.book_new();
+            sheetsData.forEach(({ sheetName, rows }) => {
+                const ws = XLSX.utils.json_to_sheet(rows);
+                // ضبط عرض الأعمدة تلقائياً بناءً على المحتوى
+                if (rows.length > 0) {
+                    const keys = Object.keys(rows[0]);
+                    ws['!cols'] = keys.map(k => ({
+                        wch: Math.max(k.length + 5, ...rows.slice(0, 100).map(r => String(r[k] ?? '').length + 3), 14)
+                    }));
+                    // تفعيل الفلتر التلقائي على صف العناوين
+                    ws['!autofilter'] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(ws['!ref'])) };
+                }
+                XLSX.utils.book_append_sheet(wb, ws, sheetName.substring(0, 31));
+            });
+            XLSX.writeFile(wb, fileName);
+            setStatus(`تم تصدير الملف: ${fileName}`);
+        }
+
+        function exportAllWarehousesComparison() {
+            const { balances } = calculateStockLedger();
+            const rows = AppState.items.map(item => {
+                const rowObj = {
+                    'اسم الصنف': item.name,
+                    'النوع': item.itemType === 'equipment' ? 'معدة' : 'خامة / مستلزم',
+                    'القسم / التصنيف': item.category || '',
+                    'وحدة القياس': item.unit || ''
+                };
+                AppState.warehouses.forEach(w => {
+                    const b = getItemBalanceInWarehouse(balances, item.id, w.id);
+                    rowObj[`مخزن: ${w.name}`] = b.numeric !== null ? b.numeric : b.display;
+                });
+                const u = getItemUnifiedTotal(balances, item);
+                rowObj['الإجمالي الموحد'] = u.numeric !== null ? u.numeric : u.display;
+                rowObj['المصدر الأصلي'] = item.sourceMeta || '';
+                return rowObj;
+            });
+            writeStyledWorkbook([{ sheetName: 'أرصدة جميع المخازن', rows }], `أرصدة_المخازن_الشاملة_${todayStr()}.xlsx`);
+        }
+
+        function exportSingleWarehouse(warehouseId) {
+            const wh = AppState.warehouses.find(w => w.id === warehouseId);
+            if (!wh) return;
+            const { balances } = calculateStockLedger();
+            const rows = AppState.items
+                .filter(item => balances[item.id] && balances[item.id][warehouseId])
+                .map(item => {
+                    const b = getItemBalanceInWarehouse(balances, item.id, warehouseId);
+                    return {
+                        'المخزن': wh.name,
+                        'اسم الصنف': item.name,
+                        'القسم': item.category || '',
+                        'وحدة القياس': item.unit || '',
+                        'الرصيد الحالي': b.numeric !== null ? b.numeric : b.display,
+                        'المواصفات': item.specs || '',
+                        'المصدر الأصلي': item.sourceMeta || ''
+                    };
+                });
+            writeStyledWorkbook([{ sheetName: wh.name, rows }], `جرد_${wh.name}_${todayStr()}.xlsx`);
+        }
+
+        function exportItemsCatalog() {
+            const rows = AppState.items.map(i => ({
+                'اسم الصنف': i.name,
+                'النوع': i.itemType === 'equipment' ? 'معدة' : 'خامة',
+                'القسم': i.category || '',
+                'وحدة القياس': i.unit || '',
+                'السعر الإفرادي': i.unitPrice ?? '',
+                'المواصفات': i.specs || '',
+                'المصدر الأصلي': i.sourceMeta || ''
+            }));
+            writeStyledWorkbook([{ sheetName: 'قاعدة الأصناف', rows }], `قاعدة_بيانات_الأصناف_${todayStr()}.xlsx`);
+        }
+
+        function exportTransactionsLog() {
+            const rows = AppState.transactions.map(t => {
+                const item = AppState.items.find(i => i.id === t.itemId);
+                const wh = AppState.warehouses.find(w => w.id === t.warehouseId);
+                const fromWh = AppState.warehouses.find(w => w.id === t.fromWarehouseId);
+                const toWh = AppState.warehouses.find(w => w.id === t.toWarehouseId);
+                const proj = AppState.projects.find(p => p.id === t.projectId);
+                const emp = AppState.employees.find(e => e.id === t.employeeId);
+                return {
+                    'التاريخ': t.date || '',
+                    'نوع الحركة': translateTxType(t.type),
+                    'رقم المستند': t.docNumber || '',
+                    'الصنف': item?.name || '',
+                    'الكمية': t.quantityNumeric !== null ? t.quantityNumeric : (t.quantityRaw || ''),
+                    'الوحدة': item?.unit || '',
+                    'المخزن': wh?.name || '',
+                    'من مخزن': fromWh?.name || '',
+                    'إلى مخزن': toWh?.name || '',
+                    'المشروع / المورد': proj?.name || t.supplier || '',
+                    'الموظف / المستلم': emp?.name || '',
+                    'ملاحظات': t.notes || ''
+                };
+            });
+            writeStyledWorkbook([{ sheetName: 'سجل الحركات', rows }], `حركة_المخازن_${todayStr()}.xlsx`);
+        }
+
+        function exportEquipmentRegister() {
+            const { balances } = calculateStockLedger();
+            const rows = AppState.items.filter(i => i.itemType === 'equipment').map(eq => {
+                const u = getItemUnifiedTotal(balances, eq);
+                const emp = AppState.employees.find(e => e.id === eq.custodianId);
+                return {
+                    'اسم المعدة': eq.name,
+                    'المواصفات / الرقم التسلسلي': eq.specs || '',
+                    'التصنيف': eq.category || '',
+                    'العدد / الرصيد': u.numeric !== null ? u.numeric : u.display,
+                    'الحالة الفنية': eq.equipmentStatus || '',
+                    'العهدة الحالية': emp?.name || 'بالمخزن',
+                    'المصدر': eq.sourceMeta || ''
+                };
+            });
+            writeStyledWorkbook([{ sheetName: 'سجل المعدات', rows }], `سجل_المعدات_${todayStr()}.xlsx`);
+        }
+
+        function exportStocktakeReport() {
+            const rows = AppState.stocktakes.map(st => {
+                const wh = AppState.warehouses.find(w => w.id === st.warehouseId);
+                const item = AppState.items.find(i => i.id === st.itemId);
+                return {
+                    'تاريخ الجرد': st.date,
+                    'المخزن': wh?.name || '',
+                    'الصنف': item?.name || '',
+                    'الرصيد الدفتري': st.bookQty ?? 'غير مدخل',
+                    'الجرد الفعلي': st.actualQty,
+                    'الفرق': st.diff,
+                    'تمت التسوية': st.adjusted ? 'نعم' : 'لا'
+                };
+            });
+            writeStyledWorkbook([{ sheetName: 'تقارير الجرد', rows }], `تقارير_الجرد_الفعلي_${todayStr()}.xlsx`);
+        }
+
+        function exportFinancialReport() {
+            const { balances } = calculateStockLedger();
+            const rows = AppState.items
+                .filter(i => i.unitPrice !== null && i.unitPrice !== undefined)
+                .map(i => {
+                    const u = getItemUnifiedTotal(balances, i);
+                    const total = u.hasNumeric ? Number((u.numeric * parseFloat(i.unitPrice)).toFixed(2)) : 0;
+                    return {
+                        'اسم الصنف': i.name,
+                        'القسم': i.category || '',
+                        'الوحدة': i.unit || '',
+                        'الرصيد الموحد': u.numeric ?? 0,
+                        'السعر الإفرادي': i.unitPrice,
+                        'إجمالي القيمة المالية': total
+                    };
+                });
+            writeStyledWorkbook([{ sheetName: 'التقرير المالي', rows }], `التقييم_المالي_للمخزون_${todayStr()}.xlsx`);
+        }
+
+        function exportIncompleteItemsReport() {
+            const { balances } = calculateStockLedger();
+            const rows = AppState.items
+                .filter(i => !getItemUnifiedTotal(balances, i).hasNumeric || !i.unit)
+                .map(i => ({
+                    'اسم الصنف': i.name,
+                    'القسم': i.category || 'ناقص',
+                    'وحدة القياس': i.unit || 'ناقصة',
+                    'حالة الرصيد': getItemUnifiedTotal(balances, i).display,
+                    'المصدر الأصلي': i.sourceMeta || ''
+                }));
+            writeStyledWorkbook([{ sheetName: 'أصناف للمراجعة', rows }], `تقرير_الأصناف_الناقصة_${todayStr()}.xlsx`);
+        }
+
+        /**
+         * ============================================================================
+         * القسم 16: الإعدادات والنسخ الاحتياطي والاستعادة (Backup & Restore)
+         * ============================================================================
+         */
+        function renderSettingsSection(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="erp-card p-6 space-y-4">
+                        <div class="flex items-center gap-2 text-navy-900">
+                            <i data-lucide="database-backup" class="w-5 h-5 text-gold-600"></i>
+                            <h3 class="font-bold text-base">النسخ الاحتياطي واستعادة البيانات (JSON)</h3>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            نظراً لأن البيانات محفوظة محلياً داخل هذا المتصفح، يُنصح بتحميل نسخة احتياطية دورية للاحتفاظ بها أو لنقل البيانات إلى جهاز آخر.
+                        </p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="downloadFullBackup()" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4 text-gold-400"></i>
+                                <span>تحميل نسخة احتياطية كاملة</span>
+                            </button>
+                            <label class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>استعادة نسخة احتياطية</span>
+                                <input type="file" accept=".json" onchange="restoreFullBackup(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="erp-card p-6 space-y-4 border-rose-200">
+                        <div class="flex items-center gap-2 text-rose-800">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                            <h3 class="font-bold text-base">إعادة ضبط قاعدة البيانات المحلية</h3>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            يؤدي هذا الإجراء إلى مسح كافة المخازن والأصناف والحركات وسجلات الاستيراد من هذا المتصفح نهائياً للبدء من جديد.
+                        </p>
+                        <div id="resetConfirmArea">
+                            <button onclick="showResetConfirmation()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 px-4 py-2 rounded-lg text-xs font-bold">
+                                تهيئة ومسح جميع البيانات المحلية
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function downloadFullBackup() {
+            const payload = {
+                app: 'EnterpriseArabicInventoryERP',
+                exportedAt: new Date().toISOString(),
+                data: {
+                    warehouses: AppState.warehouses,
+                    items: AppState.items,
+                    transactions: AppState.transactions,
+                    stocktakes: AppState.stocktakes,
+                    employees: AppState.employees,
+                    projects: AppState.projects,
+                    importLogs: AppState.importLogs
+                }
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `نسخة_احتياطية_المخازن_${todayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            setStatus('تم تحميل النسخة الاحتياطية بنجاح');
+        }
+
+        async function restoreFullBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (!parsed || !parsed.data) throw new Error('ملف غير صالح');
+
+                for (const storeName of STORES) {
+                    if (Array.isArray(parsed.data[storeName])) {
+                        await dbClearStore(storeName);
+                        await dbBulkPut(storeName, parsed.data[storeName]);
+                    }
+                }
+                await reloadAllState();
+                setStatus('تمت استعادة النسخة الاحتياطية بالكامل بنجاح');
+                renderCurrentSection();
+            } catch (err) {
+                setStatus('فشل استعادة النسخة الاحتياطية: تأكد من صحة ملف JSON', 'error');
+            }
+        }
+
+        function showResetConfirmation() {
+            const area = document.getElementById('resetConfirmArea');
+            area.innerHTML = `
+                <div class="p-3 rounded-lg bg-rose-50 border border-rose-300 space-y-2">
+                    <p class="text-xs font-bold text-rose-900">تأكيد نهائي: سيتم حذف جميع السجلات المحلية. هل أنت متأكد؟</p>
+                    <div class="flex gap-2">
+                        <button onclick="executeFullDatabaseReset()" class="bg-rose-700 text-white px-3 py-1.5 rounded text-xs font-bold">نعم، امسح الكل</button>
+                        <button onclick="renderCurrentSection()" class="bg-white border px-3 py-1.5 rounded text-xs">تراجع</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function executeFullDatabaseReset() {
+            for (const storeName of STORES) {
+                await dbClearStore(storeName);
+            }
+            await reloadAllState();
+            setStatus('تم مسح جميع البيانات المحلية بنجاح');
+            renderCurrentSection();
+        }
+
+        /**
+         * ============================================================================
+         * دوال مساعدة عامة (Helpers & Modal Management)
+         * ============================================================================
+         */
+        function openModal(title, htmlContent) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlContent;
+            document.getElementById('appModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('appModal').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function todayStr() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function translateTxType(type) {
+            const map = {
+                opening: 'رصيد افتتاحي',
+                inbound: 'وارد',
+                outbound: 'صادر',
+                transfer: 'تحويل بين مخازن',
+                return: 'مرتجع',
+                adjustment: 'تسوية'
+            };
+            return map[type] || type;
+        }
+
+        // تهيئة التطبيق عند التحميل
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await initDB();
+                await reloadAllState();
+
+                // ربط أزرار القائمة الجانبية
+                document.querySelectorAll('#mainNav .nav-item').forEach(btn => {
+                    btn.addEventListener('click', () => navigateTo(btn.dataset.section));
+                });
+
+                // تحكم القائمة في الشاشات الصغيرة
+                document.getElementById('openSidebarBtn')?.addEventListener('click', () => {
+                    document.getElementById('sidebar').classList.remove('translate-x-full');
+                });
+                document.getElementById('closeSidebarBtn')?.addEventListener('click', () => {
+                    document.getElementById('sidebar').classList.add('translate-x-full');
+                });
+
+                navigateTo('dashboard');
+            } catch (err) {
+                console.error('Initialization error:', err);
+                setStatus('حدث خطأ في تهيئة قاعدة البيانات المحلية', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
